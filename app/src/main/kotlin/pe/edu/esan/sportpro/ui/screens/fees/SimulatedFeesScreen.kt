@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.fees
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -193,27 +194,30 @@ fun SimulatedFeesScreen(teamId: String, user: User, onBack: () -> Unit) {
     DisposableEffect(vm) { onDispose { vm.stop() } }
     BackHandler(enabled = state.busy) { }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Mensualidades simuladas") }, navigationIcon = {
-            TextButton(onClick = onBack, enabled = !state.busy) { Text("Volver") }
+        pe.edu.esan.sportpro.ui.common.PitchTopBar("SPORTPRO · EQUIPO", "MENSUALIDADES SIMULADAS", navigation = {
+            TextButton(onClick = onBack, enabled = !state.busy, modifier = Modifier.heightIn(min = 52.dp)) { Text("Volver") }
         })
     }) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
-                Text("Simulación académica", style = MaterialTheme.typography.titleMedium)
-                Text("Estados de prueba. No se realizan cobros ni pagos desde esta pantalla.")
+                PitchDetailHeading("REGISTROS DE PRUEBA", "CONTROL DE MENSUALIDADES")
+                Spacer(Modifier.height(16.dp))
+                PitchSimulationNotice()
             }
             if (!canReadTeam) {
                 item { Text("Esta sección está disponible para administradores y para la ficha autorizada del jugador o su apoderado.") }
             } else {
                 item {
+                    PitchDetailPanel {
+                    Text("PERÍODO DE LA SIMULACIÓN", style = pe.edu.esan.sportpro.ui.theme.PitchTactical, color = MaterialTheme.colorScheme.primary)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { vm.movePeriod(-1) }, enabled = !state.busy && state.period != "1000-01") { Text("Anterior") }
+                        TextButton(onClick = { vm.movePeriod(-1) }, enabled = !state.busy && state.period != "1000-01", modifier = Modifier.heightIn(min = 52.dp)) { Text("Anterior") }
                         Text(state.period, style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { vm.movePeriod(1) }, enabled = !state.busy && state.period != "9999-12") { Text("Siguiente") }
+                        TextButton(onClick = { vm.movePeriod(1) }, enabled = !state.busy && state.period != "9999-12", modifier = Modifier.heightIn(min = 52.dp)) { Text("Siguiente") }
                     }
-                    Text("Período de la simulación", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 if (state.playersLoading || state.recordLoading || state.busy) {
                     item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -221,7 +225,7 @@ fun SimulatedFeesScreen(teamId: String, user: User, onBack: () -> Unit) {
                 state.error?.let { error ->
                     item {
                         Text(error, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = vm::reload, enabled = !state.busy) { Text("Volver a cargar") }
+                        OutlinedButton(onClick = vm::reload, enabled = !state.busy, modifier = Modifier.heightIn(min = 52.dp)) { Text("Volver a cargar") }
                     }
                 }
                 state.notice?.let { notice -> item { Text(notice) } }
@@ -232,7 +236,7 @@ fun SimulatedFeesScreen(teamId: String, user: User, onBack: () -> Unit) {
                     item {
                         var open by remember { mutableStateOf(false) }
                         val player = state.players.firstOrNull { it.id == state.playerId }
-                        Text("Ficha", style = MaterialTheme.typography.labelLarge)
+                        PitchDetailSection("FICHA DEL JUGADOR")
                         Box {
                             OutlinedButton(onClick = { open = true }, enabled = !state.busy,
                                 modifier = Modifier.fillMaxWidth()) {
@@ -251,8 +255,7 @@ fun SimulatedFeesScreen(teamId: String, user: User, onBack: () -> Unit) {
                 val snapshot = state.snapshot
                 if (snapshot != null) {
                     item {
-                        OutlinedCard(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PitchDetailPanel {
                                 Text(if (snapshot.confirmed) SimulatedFeesPolicy.label(snapshot.record?.status)
                                     else "Información sin confirmar", style = MaterialTheme.typography.titleLarge)
                                 if (!snapshot.confirmed) {
@@ -266,18 +269,18 @@ fun SimulatedFeesScreen(teamId: String, user: User, onBack: () -> Unit) {
                                             style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
-                            }
                         }
                     }
                     if (administrator) {
                         item {
-                            Text("Estado simulado", style = MaterialTheme.typography.titleMedium)
+                            PitchDetailSection("ESTADO SIMULADO")
                             SimulatedFeeStatus.values().forEach { status ->
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     RadioButton(selected = state.draftStatus == status,
                                         onClick = { vm.choose(status) }, enabled = snapshot.confirmed && !state.busy)
-                                    Text(SimulatedFeesPolicy.label(status))
-                                }
+                                    Text(SimulatedFeesPolicy.label(status), style = MaterialTheme.typography.titleMedium)
+                                }}
                             }
                             val stale = state.dirty && state.baseRevision != snapshot.revision
                             if (stale) {
@@ -285,18 +288,18 @@ fun SimulatedFeesScreen(teamId: String, user: User, onBack: () -> Unit) {
                                     color = MaterialTheme.colorScheme.error)
                             }
                             if (state.dirty) Text("Borrador sin guardar. Cambiar de ficha o período descarta este borrador.")
-                            Button(onClick = vm::save,
+                            Button(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = vm::save,
                                 enabled = snapshot.confirmed && !state.busy && state.dirty &&
                                     state.draftStatus != null && state.baseRevision != null && !stale) {
                                 Text(if (state.busy) "Esperando confirmación…" else "Guardar estado simulado")
                             }
-                            OutlinedButton(onClick = vm::reload, enabled = !state.busy) { Text("Volver a cargar") }
+                            OutlinedButton(onClick = vm::reload, enabled = !state.busy, modifier = Modifier.heightIn(min = 52.dp)) { Text("Volver a cargar") }
                         }
                     } else {
                         item { Text("Sólo un administrador puede cambiar estos estados simulados.") }
                     }
                 } else if (state.playerId.isNotBlank() && !state.recordLoading && state.error == null) {
-                    item { OutlinedButton(onClick = vm::reload, enabled = !state.busy) { Text("Cargar registro") } }
+                    item { OutlinedButton(onClick = vm::reload, enabled = !state.busy, modifier = Modifier.heightIn(min = 52.dp)) { Text("Cargar registro") } }
                 }
             }
         }

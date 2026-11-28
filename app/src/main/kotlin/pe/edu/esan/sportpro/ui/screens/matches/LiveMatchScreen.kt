@@ -3,6 +3,11 @@ package pe.edu.esan.sportpro.ui.screens.matches
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import pe.edu.esan.sportpro.ui.theme.PitchDimensions
+import pe.edu.esan.sportpro.ui.theme.PitchScore
+import pe.edu.esan.sportpro.ui.theme.PitchTactical
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +23,7 @@ import pe.edu.esan.sportpro.features.ScreenActionPolicy
 import pe.edu.esan.sportpro.features.UiInteractionPolicy
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,7 +68,6 @@ fun LiveMatchScreen(id:String,nav:NavHostController,openEvent:Boolean=false,open
     val editorWrite=state.eventWrites[editorSession]
     var catalog by remember {mutableStateOf(false)};var summary by remember {mutableStateOf(false)}
     var preparationOpen by rememberSaveable(id) { mutableStateOf(false) }
-    var academicTestData by remember { mutableStateOf(false) }
     var finishConfirmation by remember { mutableStateOf(false) }
     val teamNames = pe.edu.esan.sportpro.ui.navigation.LocalTeamSession.current.teams.associate { it.id to it.name }
     val teamAName = match?.teamA?.let { teamNames[it] }?.takeIf { it.isNotBlank() } ?: "Equipo A"
@@ -91,38 +96,65 @@ fun LiveMatchScreen(id:String,nav:NavHostController,openEvent:Boolean=false,open
             openedFromShortcut=true;openEditor(null)
         }
     }
-    Scaffold(topBar={TopAppBar(title={Text("Centro del partido")},navigationIcon={BackButton {nav.safeBack()}})}) { padding ->
-        LazyColumn(Modifier.padding(padding),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+    Scaffold(topBar={PitchTopBar("SPORTPRO · PARTIDOS","PLANILLA EN VIVO",navigation={BackButton {nav.safeBack()}})},bottomBar={
+        if(staff && match!=null) Surface(color=MaterialTheme.colorScheme.surfaceContainerHigh,tonalElevation=0.dp) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if(UiInteractionPolicy.canStart(match.status)) Button(shape=MaterialTheme.shapes.large,onClick={vm.setStatus("in_progress")},enabled=!state.busy,
+                    modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.PrimaryButton)) {Text("INICIAR PARTIDO")}
+                if(UiInteractionPolicy.canFinish(match.status)) Button(shape=MaterialTheme.shapes.large,onClick={finishConfirmation=true},enabled=!state.busy,
+                    colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.errorContainer,contentColor=MaterialTheme.colorScheme.onErrorContainer),
+                    modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.PrimaryButton)) {Text("FINALIZAR PARTIDO")}
+                if(match.status=="finished") Text("Partido finalizado",style=MaterialTheme.typography.labelLarge)
+                OutlinedButton(shape=MaterialTheme.shapes.large,onClick={summary=true},modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("REVISAR RESUMEN")}
+            }
+        }
+    }) { padding ->
+        LazyColumn(Modifier.padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
             item {
                 if(match!=null)MatchBroadcastHeader(match,state.feed.events,teamAName,teamBName)
                 else if(state.error==null)LinearProgressIndicator(Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
                 if(match!=null)StatusBadge(if(state.feed.pending)"Cambios por sincronizar" else if(state.feed.cached)"Sin confirmar · caché" else "Sincronizado en tiempo real",
                     if(state.feed.pending||state.feed.cached)BadgeTone.Warning else BadgeTone.Positive)
-                state.error?.let {Spacer(Modifier.height(12.dp));MessageNotice(it,true);TextButton(onClick=vm::clearError,modifier=Modifier.heightIn(min=48.dp)){Text("Cerrar aviso")}}
+                state.error?.let {Spacer(Modifier.height(12.dp));MessageNotice(it,true);TextButton(onClick=vm::clearError,modifier=Modifier.heightIn(min=PitchDimensions.MinimumTouch)){Text("Cerrar aviso")}}
             }
             if(match!=null && state.profile!=null)item {
-                OutlinedButton(onClick={preparationOpen=true}, modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+                OutlinedButton(shape=MaterialTheme.shapes.large,onClick={preparationOpen=true}, modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {
                     Text("Convocatoria y alineación")
                 }
             }
             if(staff&&match!=null)item {
-                ElevatedCard(elevation=CardDefaults.elevatedCardElevation(defaultElevation=2.dp)) {Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("Mesa de control",style=MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Button(onClick={openEditor(null)},enabled=!state.busy&&editableTeams.isNotEmpty()&&state.feed.types.any {it.active},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {Icon(Icons.Default.Add,null);Spacer(Modifier.width(8.dp));Text("Registrar evento")}
-                        OutlinedButton(onClick={catalog=true},modifier=Modifier.heightIn(min=48.dp)){Text("Tipos de evento")}
-                    }
+                Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                        if (UiInteractionPolicy.canStart(match.status))
-                            TextButton(onClick={vm.setStatus("in_progress")},enabled=!state.busy,modifier=Modifier.heightIn(min=48.dp)){Text("Iniciar partido")}
-                        if (UiInteractionPolicy.canFinish(match.status))
-                            TextButton(onClick={finishConfirmation=true},enabled=!state.busy,modifier=Modifier.heightIn(min=48.dp)){Text("Finalizar partido")}
-                        if (match.status == "finished") Text("Partido finalizado", style=MaterialTheme.typography.labelLarge)
-                        TextButton(onClick={summary=true},modifier=Modifier.heightIn(min=48.dp)){Text("Revisar resumen")}
+                        Text("ACCIÓN DE CANCHA",style=PitchTactical)
+                        Text("CATÁLOGO REAL",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
                     }
+                    val shortcuts=state.feed.types.filter {it.active}.take(4)
+                    shortcuts.chunked(2).forEach {row ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            row.forEach {type ->
+                                val amber=type.label.contains("tarjeta",ignoreCase=true)
+                                Button(shape=MaterialTheme.shapes.large,onClick={
+                                    openEditor(null)
+                                    recoveredDraft=EventDraft(null,type,"",editableTeams.firstOrNull().orEmpty(),"","")
+                                },enabled=!state.busy&&editableTeams.isNotEmpty(),
+                                    modifier=Modifier.weight(1f).heightIn(min=88.dp),
+                                    colors=ButtonDefaults.buttonColors(containerColor=if(amber)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                        contentColor=if(amber)MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary)) {
+                                    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                                        Icon(if(type.countsGoal)PitchIcons.Ball else if(amber)Icons.Default.Warning else Icons.Default.Add,null)
+                                        Text(type.label,style=MaterialTheme.typography.headlineSmall)
+                                    }
+                                }
+                            }
+                            if(row.size==1)Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    OutlinedButton(shape=MaterialTheme.shapes.large,onClick={openEditor(null)},enabled=!state.busy&&editableTeams.isNotEmpty()&&state.feed.types.any {it.active},
+                        modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("REGISTRAR EVENTO · TODOS LOS TIPOS")}
+                    TextButton(onClick={catalog=true},modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("Gestionar tipos de evento")}
                     Text("¿Falta un dato? Puedes dejar minuto o jugador desconocidos. Evita datos privados en las observaciones.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                }}
+                }
             }
             if(state.narrative.text.isNotBlank())item {
                 val stale=state.narrative.sourceVersion!=match?.eventVersion||state.narrative.sourceHash!=MatchFacts.hash(state.feed.events)
@@ -169,64 +201,90 @@ fun LiveMatchScreen(id:String,nav:NavHostController,openEvent:Boolean=false,open
     state.history?.let {entries->AlertDialog(onDismissRequest=vm::closeHistory,title={Text("Historial del evento")},text={Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         entries.forEach {Text("${it.previous} → ${it.current}\nActor ${it.actorUid.take(12)} · ${java.util.Date(it.at)}")}
     }},confirmButton={TextButton(onClick=vm::closeHistory){Text("Cerrar")}})}
-    if(summary) {
+    if(state.summaryKeyRequired && state.profile?.role==UserRole.ADMIN && state.profile?.isActive==true) {
+        var key by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest={if(!state.busy){key="";vm.dismissSummaryKey()}},title={Text("Configurar Claude")},
+            text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text("Introduce la clave para el resumen. Se guardará en la configuración compartida de este club; sólo administrador y entrenador tienen acceso.")
+                OutlinedTextField(value=key,onValueChange={key=it.take(512)},label={Text("Clave de API")},
+                    visualTransformation=PasswordVisualTransformation(),singleLine=true,
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),modifier=Modifier.fillMaxWidth())
+                state.error?.let{MessageNotice(it,true)}
+            }},
+            confirmButton={TextButton(enabled=!state.busy&&key.isNotBlank(),onClick={val supplied=key;key="";vm.saveSummaryKey(supplied)}){Text("Guardar y generar")}},
+            dismissButton={TextButton(enabled=!state.busy,onClick={key="";vm.dismissSummaryKey()}){Text("Usar plantilla")}})
+    }
+    if(summary && !state.summaryKeyRequired) {
         var text by remember(state.narrative.text){mutableStateOf(state.narrative.text)}
         val current=state.narrative.sourceVersion==match?.eventVersion&&state.narrative.sourceHash==MatchFacts.hash(state.feed.events)
-        AlertDialog(onDismissRequest={summary=false},title={Text("Revisión del entrenador")},text={Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("La IA recibe tipos, minutos, equipos anónimos y alias; los nombres se reponen aquí. Sin IA se usa una plantilla. Revisa antes de aprobar.")
-            state.generationNotice?.let { MessageNotice(it) }
-            Text("IA opcional: sólo con datos de prueba",style=MaterialTheme.typography.labelLarge)
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Checkbox(checked=academicTestData,enabled=!state.busy,onCheckedChange={academicTestData=it})
-                Text("Confirmo que son datos ficticios para uso académico",modifier=Modifier.weight(1f))
-            }
-            Button(onClick={val confirmed=academicTestData;academicTestData=false;vm.generate(testDataConfirmed=confirmed)},enabled=!state.busy){Text(if(academicTestData) "Generar IA o plantilla" else "Generar plantilla local")}
-            OutlinedTextField(text,{text=it},label={Text("Borrador editable")},modifier=Modifier.fillMaxWidth(),minLines=4)
-            if(!current&&text.isNotBlank())MessageNotice("El partido cambió. Genera otra versión antes de aprobar.")
-            state.error?.let {MessageNotice(it,true)}
-            if(state.busy)CircularProgressIndicator()
-        }},confirmButton={TextButton(onClick={vm.saveNarrative(text,true)},enabled=current&&state.canPersistNarrative&&text.isNotBlank()&&!state.busy){Text("Aprobar resumen")}},dismissButton={Column {
-            TextButton(onClick={vm.saveNarrative(text,false)},enabled=state.canPersistNarrative&&text.isNotBlank()&&!state.busy){Text("Guardar borrador")}
-            TextButton(onClick={summary=false}){Text("Cerrar")}
-        }})
+        SummaryReviewDialog(
+            text=text,onTextChange={text=it},current=current,canPersist=state.canPersistNarrative,
+            busy=state.busy,generationNotice=state.generationNotice,error=state.error,
+            onGenerate={vm.generate()},onLocalTemplate={vm.generate(testDataConfirmed=false)},
+            onSaveDraft={vm.saveNarrative(text,false)},onApprove={vm.saveNarrative(text,true)},
+            onClose={summary=false}
+        )
     }
 }
 
 @Composable
 fun MatchBroadcastHeader(match:LiveMatch,events:List<MatchEvent>,teamAName:String="Equipo A",teamBName:String="Equipo B") {
+    val c=MaterialTheme.colorScheme
     val score=MatchFacts.score(match,events)
-    SportHero(when(match.status){"in_progress"->"EN VIVO";"finished"->"PARTIDO FINALIZADO";else->"PRÓXIMO ENCUENTRO"},match.name,"Marcador de eventos vigentes") {
-        Column(Modifier.fillMaxWidth().padding(vertical=12.dp).semantics(mergeDescendants=true) {
-            contentDescription="Marcador: $teamAName ${score.first}, $teamBName ${score.second}";liveRegion=LiveRegionMode.Polite
-        },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text(teamAName,style=MaterialTheme.typography.labelLarge,color=Color.White)
-                Text(teamBName,style=MaterialTheme.typography.labelLarge,color=Color.White)
+    OutlinedCard(Modifier.fillMaxWidth(),colors=CardDefaults.outlinedCardColors(containerColor=c.surfaceContainerHigh),border=BorderStroke(1.dp,c.outlineVariant)) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+            Text(when(match.status){"in_progress"->"● EN VIVO";"finished"->"PARTIDO FINALIZADO";else->"PRÓXIMO ENCUENTRO"},style=PitchTactical,color=c.primary)
+            Text(match.name,style=MaterialTheme.typography.headlineMedium)
+            if(match.date>0) Text(java.text.SimpleDateFormat("dd MMM · HH:mm",java.util.Locale("es","PE")).format(java.util.Date(match.date)),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().background(c.surfaceContainerLowest,MaterialTheme.shapes.small).padding(12.dp).semantics(mergeDescendants=true) {
+                contentDescription="Marcador: $teamAName ${score.first}, $teamBName ${score.second}";liveRegion=LiveRegionMode.Polite
+            },verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Icon(PitchIcons.Shield,null,tint=c.primary,modifier=Modifier.size(28.dp))
+                    Text(teamAName,style=MaterialTheme.typography.titleLarge)
+                    AnimatedContent(targetState=score.first,label="marcador local") {Text(it.toString(),style=MaterialTheme.typography.displayMedium,color=c.primary)}
+                }
+                Text("—",style=PitchScore,color=c.onSurfaceVariant)
+                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Icon(PitchIcons.Ball,null,tint=c.tertiary,modifier=Modifier.size(28.dp))
+                    Text(teamBName,style=MaterialTheme.typography.titleLarge)
+                    AnimatedContent(targetState=score.second,label="marcador visitante") {Text(it.toString(),style=MaterialTheme.typography.displayMedium,color=c.onSurface)}
+                }
             }
-            AnimatedContent(targetState=score,label="marcador") {value->Text("${value.first} : ${value.second}",style=MaterialTheme.typography.displayLarge,color=Color.White)}
+            events.filter {!it.voided && it.countsGoal && it.teamId in listOf(match.teamA,match.teamB)}.forEach {goal ->
+                Text("⚽ ${goal.player.ifBlank {"Jugador desconocido"}} · ${goal.minute?.let {"$it′"} ?: "Minuto desconocido"} · ${if(goal.teamId==match.teamA)teamAName else teamBName}",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+            }
+            Text("Marcador de eventos vigentes · los anulados no suman",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
         }
-        Text("Los eventos anulados no suman",style=MaterialTheme.typography.bodySmall,color=Color.White)
     }
 }
 
 @Composable
 fun MatchTimelineCard(event:MatchEvent,teamA:String,staff:Boolean=false,canEdit:Boolean=false,onHistory:()->Unit={},onEdit:()->Unit={},teamAName:String="Equipo A",teamBName:String="Equipo B") {
+    val c=MaterialTheme.colorScheme
     val name=event.typeLabel.lowercase()
-    val icon=when {event.voided->Icons.Default.Close;event.countsGoal->Icons.Default.Star;name.contains("tarjeta")->Icons.Default.Warning;name.contains("cambio")->Icons.Default.Refresh;else->Icons.Default.Info}
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.width(52.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.primaryContainer) {Icon(icon,null,Modifier.padding(14.dp).size(24.dp),tint=MaterialTheme.colorScheme.onPrimaryContainer)}
-            Text(event.minute?.let {"$it′"} ?: "s/m",style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics {contentDescription=event.minute?.let {"Minuto $it"} ?: "Minuto desconocido"})
+    val warning=name.contains("tarjeta")
+    val tone=when {event.voided->c.error;event.countsGoal->c.primary;warning->c.secondary;else->c.tertiary}
+    val icon=when {event.voided->Icons.Default.Close;event.countsGoal->PitchIcons.Ball;warning->Icons.Default.Warning;name.contains("cambio")->Icons.Default.Refresh;else->Icons.Default.Info}
+    OutlinedCard(Modifier.fillMaxWidth().animateContentSize(),colors=CardDefaults.outlinedCardColors(containerColor=c.surfaceContainerLow),border=BorderStroke(1.dp,c.outlineVariant)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.width(4.dp).heightIn(min=100.dp).background(tone))
+            Column(Modifier.width(52.dp).padding(top=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Icon(icon,null,tint=tone,modifier=Modifier.size(24.dp))
+                Text(event.minute?.let {"$it′"} ?: "s/m",style=MaterialTheme.typography.headlineSmall,color=tone,
+                    modifier=Modifier.semantics {contentDescription=event.minute?.let {"Minuto $it"} ?: "Minuto desconocido"})
+            }
+            Column(Modifier.weight(1f).padding(top=12.dp,end=12.dp,bottom=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(event.typeLabel,style=PitchTactical,color=tone)
+                Text(event.player.ifBlank {"Jugador desconocido"},style=MaterialTheme.typography.titleMedium)
+                if(event.voided)StatusBadge("Anulado · conservado",BadgeTone.Danger)
+                Text(if(event.teamId==teamA)teamAName else teamBName,style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+                if(event.note.isNotBlank())Text(event.note,style=MaterialTheme.typography.bodyMedium)
+                Text("Revisión ${event.revision} · ${event.updatedBy.take(8)}",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+                TextButton(onClick=onHistory,modifier=Modifier.heightIn(min=PitchDimensions.MinimumTouch)){Text("Ver historial")}
+                if(staff)OutlinedButton(shape=MaterialTheme.shapes.large,onClick=onEdit,enabled=canEdit,modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)){Icon(Icons.Default.Edit,null);Spacer(Modifier.width(6.dp));Text("Corregir / anular")}
+            }
         }
-        ElevatedCard(Modifier.weight(1f).animateContentSize(),elevation=CardDefaults.elevatedCardElevation(defaultElevation=2.dp)) {Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text(event.typeLabel,style=MaterialTheme.typography.titleMedium)
-            if(event.voided)StatusBadge("Anulado · conservado",BadgeTone.Danger)
-            Text("${if(event.teamId==teamA)teamAName else teamBName} · ${event.player.ifBlank {"Jugador desconocido"}}",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            if(event.note.isNotBlank())Text(event.note)
-            Text("Revisión ${event.revision} · ${event.updatedBy.take(8)}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick=onHistory,modifier=Modifier.heightIn(min=48.dp)){Text("Ver historial")}
-            if(staff)OutlinedButton(onClick=onEdit,enabled=canEdit,modifier=Modifier.heightIn(min=48.dp)){Icon(Icons.Default.Edit,null);Spacer(Modifier.width(6.dp));Text("Corregir / anular")}
-        }}
     }
 }
 

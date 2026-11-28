@@ -4,12 +4,113 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Local, fixed sRGB palette: no downloaded assets or fonts.
-val HeroStart = Color(0xFF112F50)
-val HeroEnd = Color(0xFF0B3A34)
-val HeroText = Color(0xFFFFFFFF)
-val HeroMuted = Color(0xFFD4E4F6)
-val HeroAccent = Color(0xFF63FAA8)
+/** Exact exported Pitch Nocturne tokens. Fixed roles are retained for Material 3 versions
+ * that do not yet expose them in ColorScheme. No network or dynamic colour is required. */
+object PitchPalette {
+    val Surface = Color(0xFF0C1510)
+    val SurfaceDim = Color(0xFF0C1510)
+    val SurfaceBright = Color(0xFF313C35)
+    val SurfaceContainerLowest = Color(0xFF07100B)
+    val SurfaceContainerLow = Color(0xFF141E18)
+    val SurfaceContainer = Color(0xFF18221C)
+    val SurfaceContainerHigh = Color(0xFF222C26)
+    val SurfaceContainerHighest = Color(0xFF2D3730)
+    val OnSurface = Color(0xFFDAE5DB)
+    val OnSurfaceVariant = Color(0xFFBACBB9)
+    val InverseSurface = Color(0xFFDAE5DB)
+    val InverseOnSurface = Color(0xFF28332C)
+    val Outline = Color(0xFF859585)
+    val OutlineVariant = Color(0xFF3B4A3D)
+    val SurfaceTint = Color(0xFF00E475)
+    val Primary = Color(0xFF75FF9E)
+    val OnPrimary = Color(0xFF003918)
+    val PrimaryContainer = Color(0xFF00E676)
+    val OnPrimaryContainer = Color(0xFF00612E)
+    val InversePrimary = Color(0xFF006D35)
+    val Secondary = Color(0xFFFFB778)
+    val OnSecondary = Color(0xFF4C2700)
+    val SecondaryContainer = Color(0xFFFD9000)
+    val OnSecondaryContainer = Color(0xFF613400)
+    val Tertiary = Color(0xFFCEE8FF)
+    val OnTertiary = Color(0xFF00344F)
+    val TertiaryContainer = Color(0xFF92CFFF)
+    val OnTertiaryContainer = Color(0xFF005984)
+    val Error = Color(0xFFFFB4AB)
+    val OnError = Color(0xFF690005)
+    val ErrorContainer = Color(0xFF93000A)
+    val OnErrorContainer = Color(0xFFFFDAD6)
+    val PrimaryFixed = Color(0xFF62FF96)
+    val PrimaryFixedDim = Color(0xFF00E475)
+    val OnPrimaryFixed = Color(0xFF00210B)
+    val OnPrimaryFixedVariant = Color(0xFF005226)
+    val SecondaryFixed = Color(0xFFFFDCC1)
+    val SecondaryFixedDim = Color(0xFFFFB778)
+    val OnSecondaryFixed = Color(0xFF2E1500)
+    val OnSecondaryFixedVariant = Color(0xFF6C3A00)
+    val TertiaryFixed = Color(0xFFCAE6FF)
+    val TertiaryFixedDim = Color(0xFF8DCDFF)
+    val OnTertiaryFixed = Color(0xFF001E30)
+    val OnTertiaryFixedVariant = Color(0xFF004B70)
+    val Background = Color(0xFF0C1510)
+    val OnBackground = Color(0xFFDAE5DB)
+    val SurfaceVariant = Color(0xFF2D3730)
+    val tokens: Map<String, Color> = linkedMapOf(
+        "surface" to Surface,
+        "surface-dim" to SurfaceDim,
+        "surface-bright" to SurfaceBright,
+        "surface-container-lowest" to SurfaceContainerLowest,
+        "surface-container-low" to SurfaceContainerLow,
+        "surface-container" to SurfaceContainer,
+        "surface-container-high" to SurfaceContainerHigh,
+        "surface-container-highest" to SurfaceContainerHighest,
+        "on-surface" to OnSurface,
+        "on-surface-variant" to OnSurfaceVariant,
+        "inverse-surface" to InverseSurface,
+        "inverse-on-surface" to InverseOnSurface,
+        "outline" to Outline,
+        "outline-variant" to OutlineVariant,
+        "surface-tint" to SurfaceTint,
+        "primary" to Primary,
+        "on-primary" to OnPrimary,
+        "primary-container" to PrimaryContainer,
+        "on-primary-container" to OnPrimaryContainer,
+        "inverse-primary" to InversePrimary,
+        "secondary" to Secondary,
+        "on-secondary" to OnSecondary,
+        "secondary-container" to SecondaryContainer,
+        "on-secondary-container" to OnSecondaryContainer,
+        "tertiary" to Tertiary,
+        "on-tertiary" to OnTertiary,
+        "tertiary-container" to TertiaryContainer,
+        "on-tertiary-container" to OnTertiaryContainer,
+        "error" to Error,
+        "on-error" to OnError,
+        "error-container" to ErrorContainer,
+        "on-error-container" to OnErrorContainer,
+        "primary-fixed" to PrimaryFixed,
+        "primary-fixed-dim" to PrimaryFixedDim,
+        "on-primary-fixed" to OnPrimaryFixed,
+        "on-primary-fixed-variant" to OnPrimaryFixedVariant,
+        "secondary-fixed" to SecondaryFixed,
+        "secondary-fixed-dim" to SecondaryFixedDim,
+        "on-secondary-fixed" to OnSecondaryFixed,
+        "on-secondary-fixed-variant" to OnSecondaryFixedVariant,
+        "tertiary-fixed" to TertiaryFixed,
+        "tertiary-fixed-dim" to TertiaryFixedDim,
+        "on-tertiary-fixed" to OnTertiaryFixed,
+        "on-tertiary-fixed-variant" to OnTertiaryFixedVariant,
+        "background" to Background,
+        "on-background" to OnBackground,
+        "surface-variant" to SurfaceVariant
+    )
+}
+
+// Retained public aliases for existing feature previews.
+val HeroStart = PitchPalette.SurfaceContainerLow
+val HeroEnd = PitchPalette.SurfaceContainerLow
+val HeroText = PitchPalette.OnSurface
+val HeroMuted = PitchPalette.OnSurfaceVariant
+val HeroAccent = PitchPalette.Primary
 
 val LightColorScheme = lightColorScheme(
     primary = Color(0xFF00623E),
@@ -50,41 +151,42 @@ val LightColorScheme = lightColorScheme(
     scrim = Color(0xFF000000)
 )
 
+
 val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF40F49B),
-    onPrimary = Color(0xFF042517),
-    primaryContainer = Color(0xFF123F2D),
-    onPrimaryContainer = Color(0xFFA1F8C9),
-    secondary = Color(0xFFFFC55C),
-    onSecondary = Color(0xFF332100),
-    secondaryContainer = Color(0xFF4B350F),
-    onSecondaryContainer = Color(0xFFFFE4AD),
-    tertiary = Color(0xFFA5C8FF),
-    onTertiary = Color(0xFF0D2A50),
-    tertiaryContainer = Color(0xFF1C3D67),
-    onTertiaryContainer = Color(0xFFD7E8FF),
-    background = Color(0xFF070F1D),
-    onBackground = Color(0xFFF3F7FD),
-    surface = Color(0xFF101E32),
-    onSurface = Color(0xFFF3F7FD),
-    surfaceVariant = Color(0xFF243F5D),
-    onSurfaceVariant = Color(0xFFC4D5E8),
-    surfaceDim = Color(0xFF0A1423),
-    surfaceBright = Color(0xFF2A4463),
-    surfaceContainerLowest = Color(0xFF091323),
-    surfaceContainerLow = Color(0xFF172C46),
-    surfaceContainer = Color(0xFF1D3550),
-    surfaceContainerHigh = Color(0xFF243F5D),
-    surfaceContainerHighest = Color(0xFF2B4968),
-    outline = Color(0xFF9BB2CC),
-    outlineVariant = Color(0xFF476483),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF5B181B),
-    errorContainer = Color(0xFF6E252B),
-    onErrorContainer = Color(0xFFFFE1DE),
-    inverseSurface = Color(0xFFE1EBF7),
-    inverseOnSurface = Color(0xFF14263D),
-    inversePrimary = Color(0xFF00653D),
-    surfaceTint = Color(0xFF40F49B),
-    scrim = Color(0xFF000000)
+    surface = PitchPalette.Surface,
+    surfaceDim = PitchPalette.SurfaceDim,
+    surfaceBright = PitchPalette.SurfaceBright,
+    surfaceContainerLowest = PitchPalette.SurfaceContainerLowest,
+    surfaceContainerLow = PitchPalette.SurfaceContainerLow,
+    surfaceContainer = PitchPalette.SurfaceContainer,
+    surfaceContainerHigh = PitchPalette.SurfaceContainerHigh,
+    surfaceContainerHighest = PitchPalette.SurfaceContainerHighest,
+    onSurface = PitchPalette.OnSurface,
+    onSurfaceVariant = PitchPalette.OnSurfaceVariant,
+    inverseSurface = PitchPalette.InverseSurface,
+    inverseOnSurface = PitchPalette.InverseOnSurface,
+    outline = PitchPalette.Outline,
+    outlineVariant = PitchPalette.OutlineVariant,
+    surfaceTint = PitchPalette.SurfaceTint,
+    primary = PitchPalette.Primary,
+    onPrimary = PitchPalette.OnPrimary,
+    primaryContainer = PitchPalette.PrimaryContainer,
+    onPrimaryContainer = PitchPalette.OnPrimaryContainer,
+    inversePrimary = PitchPalette.InversePrimary,
+    secondary = PitchPalette.Secondary,
+    onSecondary = PitchPalette.OnSecondary,
+    secondaryContainer = PitchPalette.SecondaryContainer,
+    onSecondaryContainer = PitchPalette.OnSecondaryContainer,
+    tertiary = PitchPalette.Tertiary,
+    onTertiary = PitchPalette.OnTertiary,
+    tertiaryContainer = PitchPalette.TertiaryContainer,
+    onTertiaryContainer = PitchPalette.OnTertiaryContainer,
+    error = PitchPalette.Error,
+    onError = PitchPalette.OnError,
+    errorContainer = PitchPalette.ErrorContainer,
+    onErrorContainer = PitchPalette.OnErrorContainer,
+    background = PitchPalette.Background,
+    onBackground = PitchPalette.OnBackground,
+    surfaceVariant = PitchPalette.SurfaceVariant,
+    scrim = Color.Black
 )

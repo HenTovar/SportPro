@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.home
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -22,11 +23,11 @@ import java.util.Locale
 
 @Composable
 fun MatchStatusFilters(status: String, onStatus: (String) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 48.dp)
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 52.dp)
         .testTag("match_filters"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("" to "Todos", "not_started" to "Próximos", "in_progress" to "En vivo", "finished" to "Finalizados").forEach { (value, label) ->
             FilterChip(selected = status == value, onClick = { onStatus(value) },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("match_filter_" + value),
+                modifier = Modifier.heightIn(min = 52.dp).testTag("match_filter_" + value),
                 label = { Text(label, maxLines = 1, softWrap = false) })
         }
     }
@@ -41,8 +42,8 @@ fun MatchListContent(rows: List<LiveMatch>, loading: Boolean, error: String?, st
     val filtered = StructurePolicy.matches(rows, query, status.ifBlank { null })
     LazyColumn(modifier.fillMaxSize().testTag("match_list"), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!embedded) item(key = "hero") { SportHero("EL FÚTBOL SE VIVE AQUÍ", "Día de partido", "Sigue cada jugada. Comparte cada momento.") }
-        if (staff) item(key = "create") { Button(onClick = onCreate, modifier = Modifier.heightIn(min = 48.dp).testTag("create_match")) { Text("Crear partido") } }
+        if (!embedded) item(key = "hero") { PitchDetailHeading("AGENDA DE CANCHA", "PARTIDOS DEL EQUIPO", "Próximos encuentros y partidos jugados.") }
+        if (staff) item(key = "create") { Button(onClick = onCreate, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("create_match")) { Text("Crear partido") } }
         item(key = "search") { MatchSearchField(query, onQuery) }
         item(key = "filters") { MatchStatusFilters(status, onStatus) }
         if (loading) item(key = "loading") { CircularProgressIndicator() }
@@ -52,13 +53,11 @@ fun MatchListContent(rows: List<LiveMatch>, loading: Boolean, error: String?, st
         }
         if (rows.isNotEmpty() && filtered.isEmpty()) item(key = "no_results") { Text("No hay partidos con esos filtros") }
         items(filtered, key = { "match_" + it.id }) { row ->
-            ElevatedCard(Modifier.fillMaxWidth(), elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(row.name, style = MaterialTheme.typography.titleMedium)
+            PitchDetailPanel {
+                    Text(row.name, style = MaterialTheme.typography.headlineMedium)
                     Text(if (row.date > 0) SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(row.date)) else "Fecha pendiente")
                     StatusBadge(when (row.status) { "finished" -> "Finalizado"; "in_progress" -> "En curso"; else -> "Programado" }, if (row.status == "in_progress") BadgeTone.Positive else BadgeTone.Neutral)
-                    Button(onClick = { onOpen(row.id) }) { Text(ScreenActionPolicy.matchActionLabel(row.status)) }
-                }
+                    Button(onClick = { onOpen(row.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(ScreenActionPolicy.matchActionLabel(row.status)) }
             }
         }
     }

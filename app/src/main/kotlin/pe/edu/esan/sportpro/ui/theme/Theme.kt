@@ -12,13 +12,15 @@ import android.graphics.drawable.ColorDrawable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.toArgb
-import kotlin.math.max
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.platform.LocalContext
 
 /**
  * Esquema de colores para SportPro.
- * Paleta local azul noche, verde deportivo y ámbar, en claro y oscuro.
+ * Pitch Nocturne oscuro y paleta clara conservada; respeta Apariencia y escala del sistema.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SportProTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -36,9 +38,8 @@ fun SportProTheme(
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val useDark=when(mode){"light"->false;"dark"->true;else->darkTheme}
+    val useDark=PitchAppearancePolicy.useDark(mode,darkTheme)
     val baseDensity=LocalDensity.current
-    val chosenFont=font.takeIf { it in listOf(1f,1.3f,1.5f) }?:1f
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
@@ -56,7 +57,10 @@ fun SportProTheme(
             isAppearanceLightNavigationBars=!useDark
         }
     } }
-    CompositionLocalProvider(LocalDensity provides Density(baseDensity.density,if(chosenFont==1f)baseDensity.fontScale else max(baseDensity.fontScale,chosenFont))) {
+    CompositionLocalProvider(
+        LocalDensity provides Density(baseDensity.density,PitchAppearancePolicy.fontScale(font,baseDensity.fontScale)),
+        LocalMinimumInteractiveComponentSize provides PitchDimensions.MinimumTouch
+    ) {
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,

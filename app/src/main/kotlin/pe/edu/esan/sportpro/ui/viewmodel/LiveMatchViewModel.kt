@@ -14,12 +14,14 @@ import pe.edu.esan.sportpro.data.network.NarrativeGenerator
 data class LiveMatchUiState(val profile: User? = null,val feed: MatchFeed = MatchFeed(),
     val narrative: Narrative = Narrative(),val busy: Boolean = false,val error: String? = null,
     val history: List<EventRevision>? = null,val generationNotice:String?=null,val unconfirmedFacts:Boolean=false,
+    val summaryKeyRequired:Boolean=false,
     val eventWrites: Map<String,EventSubmission> = emptyMap()) {
     val canPersistNarrative:Boolean get()=!unconfirmedFacts&&!feed.cached&&!feed.pending
 }
 class LiveMatchViewModel(private val id: String,private val repo: MatchRepository,
     private val auth: AuthRepository,private val generator: NarrativeGenerator= NarrativeGenerator(),
-    private val eventWriter: EventWriter? = null):ViewModel() {
+    private val eventWriter: EventWriter? = null,
+    private val summaryKeys:SummaryKeyStore=FirestoreSummaryKeyStore()):ViewModel() {
     private val _state=MutableStateFlow(LiveMatchUiState());val state=_state.asStateFlow()
     private var nextEventSubmissionId=0L
     init {
@@ -104,7 +106,25 @@ class LiveMatchViewModel(private val id: String,private val repo: MatchRepositor
         catch(e:Exception) { if(e is CancellationException)throw e;error("No se pudo abrir el historial") }
     }
     fun closeHistory() { _state.update { it.copy(history=null) } }
-    fun generate(testDataConfirmed:Boolean=false)=action {
+    fun generate(testDataConfirmed:Boolean=true)=action { generateDraft(testDataConfirmed,true) }
+    fun dismissSummaryKey() {
+        _state.update { it.copy(summaryKeyRequired=false) }
+        generate(testDataConfirmed=false)
+    }
+    fun saveSummaryKey(value:String)=action {
+        val profile=_state.value.profile
+        require(SummaryKeyPolicy.mayPrompt(profile?.role,profile?.isActive==true)) { "Sólo el administrador configura la clave" }
+        val saved=try { summaryKeys.saveKey(value) }
+            catch(e:CancellationException){throw e}
+            catch(_:Exception){false}
+        if(!saved) {
+            error("No se confirmó la clave. Revisa conexión y permisos de configuración.")
+            return@action
+        }
+        _state.update { it.copy(summaryKeyRequired=false,error=null) }
+        generateDraft(true,false)
+    }
+    private suspend fun generateDraft(testDataConfirmed:Boolean,promptForKey:Boolean) {
         val snapshot=_state.value.feed
         var match=requireNotNull(snapshot.match) { "Carga un partido" };var events=snapshot.events
         var confirmed=false
@@ -114,7 +134,15 @@ class LiveMatchViewModel(private val id: String,private val repo: MatchRepositor
             catch(e:CancellationException){throw e}
             catch(_:Exception){ /* Use local facts without exporting them or pretending they are synchronized. */ }
         }
-        val result=generator.generate(match,events,allowRemote=pe.edu.esan.sportpro.data.network.AcademicSummaryPolicy.allowRemote(confirmed,testDataConfirmed))
+        val profile=_state.value.profile
+        val allowRemote=pe.edu.esan.sportpro.data.network.AcademicSummaryPolicy.allowRemote(confirmed,testDataConfirmed)
+            && SummaryKeyPolicy.mayReadOrWrite(profile?.role,profile?.isActive==true)
+        if(allowRemote && promptForKey && SummaryKeyPolicy.mayPrompt(profile?.role,profile?.isActive==true)
+            && (try { summaryKeys.readKey() } catch(e:CancellationException){throw e} catch(_:Exception){null}).isNullOrBlank()) {
+            _state.update { it.copy(summaryKeyRequired=true,error=null) }
+            return
+        }
+        val result=generator.generate(match,events,allowRemote=allowRemote)
         _state.update{it.copy(narrative=Narrative(text=result.text,sourceHash=MatchFacts.hash(events),sourceVersion=match.eventVersion),
             unconfirmedFacts=!confirmed, generationNotice=result.notice+if(!confirmed) " Borrador local: sincroniza y vuelve a generar antes de guardar o aprobar." else " Guarda la revisión para conservarla.")}
     }

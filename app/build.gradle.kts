@@ -13,8 +13,8 @@ android {
         applicationId = "pe.edu.esan.sportpro"
         minSdk = 24
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.3.1"
+        versionCode = 22
+        versionName = "1.3.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -109,6 +109,9 @@ dependencies {
 
     implementation("com.google.firebase:firebase-ai")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
+
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
     // Testing
     testImplementation(libs.junit)

@@ -1,6 +1,17 @@
 package pe.edu.esan.sportpro.ui.screens.matches
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import pe.edu.esan.sportpro.ui.theme.PitchDimensions
+import pe.edu.esan.sportpro.ui.theme.PitchTactical
+import pe.edu.esan.sportpro.ui.theme.PitchScore
+import pe.edu.esan.sportpro.ui.common.StatusBadge
+import pe.edu.esan.sportpro.ui.common.BadgeTone
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -114,6 +125,7 @@ fun MatchPreparationScreen(match: LiveMatch, user: User, onClose: () -> Unit) {
     val teamNames = pe.edu.esan.sportpro.ui.navigation.LocalTeamSession.current.teams.associate { it.id to it.name }
     var selectedTeam by remember(match.id, user.uid) { mutableStateOf(teams.firstOrNull().orEmpty()) }
     var tab by remember { mutableIntStateOf(0) }
+    var positionFilter by rememberSaveable(match.id,selectedTeam) { mutableStateOf("") }
     LaunchedEffect(selectedTeam) { if (selectedTeam.isNotBlank()) vm.select(selectedTeam) }
     DisposableEffect(vm) { onDispose { vm.stop() } }
     val preparation = state.snapshot?.preparation
@@ -130,10 +142,13 @@ fun MatchPreparationScreen(match: LiveMatch, user: User, onClose: () -> Unit) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Preparar partido", style = MaterialTheme.typography.titleLarge)
+                    Column(Modifier.weight(1f)) {
+                        Text("SPORTPRO · PREPARAR PARTIDO",style=PitchTactical,color=MaterialTheme.colorScheme.primary)
+                        Text(if(tab==0) "CONVOCATORIA" else "ALINEACIÓN",style=MaterialTheme.typography.headlineSmall)
+                    }
                     TextButton(onClick = { requestClose() }, enabled = !state.busy) { Text("Volver") }
                 }
-                Text(match.name, Modifier.padding(horizontal = 16.dp))
+                Text(match.name,Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.bodyMedium)
                 if (teams.isEmpty()) Text("No tienes un equipo autorizado en este partido.", Modifier.padding(16.dp))
                 if (teams.size > 1) Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     teams.forEach { team -> FilterChip(selectedTeam == team, { if (!state.busy) selectedTeam = team },
@@ -156,42 +171,75 @@ fun MatchPreparationScreen(match: LiveMatch, user: User, onClose: () -> Unit) {
                         val current = state.players.associateBy { it.id }
                         val ids = if (staff) (current.keys + preparation.roster.keys).distinct()
                                   else preparation.roster.values.filter { it.invited }.map { it.playerId }
-                        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            item { Text(if (staff) "Convoca jugadores de este equipo. El jugador o tutor puede responder; también puedes registrar su respuesta en su nombre."
-                                else "Responde por tu ficha. Tu entrenador recibe el cambio sin recargar.") }
-                            if (ids.isEmpty()) item { Text(if (staff) "No hay fichas disponibles. Revisa el plantel del equipo." else "Todavía no hay jugadores convocados.") }
-                            items(ids, key = { it }) { id ->
-                                val row = preparation.roster[id]
-                                val player = current[id]
-                                OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(row?.name ?: player?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                                    Text(if (row?.invited != true) "Sin convocatoria" else when (row.response) {
-                                        Availability.PENDING -> "Pendiente de respuesta"
-                                        Availability.CONFIRMED -> "Confirmó disponibilidad"
-                                        Availability.DECLINED -> "No puede asistir"
-                                    })
-                                    row?.let { invitation -> MatchPreparationPolicy.responseAttribution(invitation)?.let {
-                                        Text(it, style = MaterialTheme.typography.bodySmall)
-                                    } }
-                                    if (staff && row?.invited == true) {
-                                        Text("Registrar respuesta en nombre del jugador", style = MaterialTheme.typography.labelLarge)
-                                        Button(onClick = { vm.respond(id, Availability.CONFIRMED, recordedByCoach = true) },
-                                            enabled = canWrite) { Text("Registrar que asistirá") }
-                                        OutlinedButton(onClick = { vm.respond(id, Availability.DECLINED, recordedByCoach = true) },
-                                            enabled = canWrite) { Text("Registrar que no asistirá") }
+                        val visibleIds=if(positionFilter.isBlank())ids else ids.filter {current[it]?.position?.name==positionFilter}
+                        LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                            item { PreparationMatchContext(match,preparation) }
+                            item {
+                                Text(if(staff) "Convoca jugadores de este equipo. El jugador o tutor puede responder; también puedes registrar su respuesta en su nombre."
+                                    else "Responde por tu ficha. Tu entrenador recibe el cambio sin recargar.",style=MaterialTheme.typography.bodySmall)
+                            }
+                            if(staff && current.isNotEmpty()) item {
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(positionFilter.isBlank(),{positionFilter=""},label={Text("TODOS (${ids.size})")},modifier=Modifier.heightIn(min=PitchDimensions.MinimumTouch))
+                                    PlayerPosition.entries.forEach {position ->
+                                        FilterChip(positionFilter==position.name,{positionFilter=position.name},
+                                            label={Text("${position.name.replace('_',' ')} (${ids.count {current[it]?.position==position}})")},modifier=Modifier.heightIn(min=PitchDimensions.MinimumTouch))
                                     }
-                                    if (staff) {
-                                        val display = player ?: Player(id = id, teamId = selectedTeam, name = row?.name.orEmpty())
-                                        OutlinedButton(onClick = { vm.invite(display, row?.invited != true) },
-                                            enabled = canWrite && (row?.invited == true || player?.isActive == true)) {
-                                            Text(if (row?.invited == true) "Retirar convocatoria" else "Convocar")
+                                }
+                            }
+                            if(ids.isEmpty()) item {Text(if(staff) "No hay fichas disponibles. Revisa el plantel del equipo." else "Todavía no hay jugadores convocados.")}
+                            else if(visibleIds.isEmpty()) item {Text("No hay jugadores con ese filtro. Toca Todos para volver al plantel.")}
+                            items(visibleIds,key={it}) {id ->
+                                val row=preparation.roster[id]
+                                val player=current[id]
+                                var responseOpen by rememberSaveable(match.id,selectedTeam,id) {mutableStateOf(false)}
+                                val c=MaterialTheme.colorScheme
+                                OutlinedCard(Modifier.fillMaxWidth(),colors=CardDefaults.outlinedCardColors(containerColor=c.surfaceContainerLow),
+                                    border=BorderStroke(1.dp,if(row?.invited==true)c.primary else c.outlineVariant)) {
+                                    Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                            if(player!=null) Surface(color=c.surfaceContainerLowest,shape=MaterialTheme.shapes.small) {
+                                                Text(player.number.toString().padStart(2,'0'),style=PitchScore,modifier=Modifier.padding(8.dp))
+                                            }
+                                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                                                Text(row?.name ?: player?.name.orEmpty(),style=MaterialTheme.typography.titleMedium)
+                                                if(player!=null)Text(player.position.name.replace('_',' '),style=PitchTactical,color=c.onSurfaceVariant)
+                                            }
+                                        }
+                                        StatusBadge(if(row?.invited!=true) "Sin convocatoria" else when(row.response) {
+                                            Availability.PENDING->"Pendiente de respuesta"
+                                            Availability.CONFIRMED->"Confirmó disponibilidad"
+                                            Availability.DECLINED->"No puede asistir"
+                                        },if(row?.invited==true && row.response==Availability.CONFIRMED)BadgeTone.Positive else BadgeTone.Neutral)
+                                        row?.let {invitation -> MatchPreparationPolicy.responseAttribution(invitation)?.let {
+                                            Text(it,style=MaterialTheme.typography.bodySmall,color=c.secondary)
+                                        }}
+                                        if(staff) {
+                                            val display=player ?: Player(id=id,teamId=selectedTeam,name=row?.name.orEmpty())
+                                            OutlinedButton(shape=MaterialTheme.shapes.large,onClick={vm.invite(display,row?.invited!=true)},
+                                                enabled=canWrite && (row?.invited==true || player?.isActive==true),
+                                                modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {
+                                                Text(if(row?.invited==true) "RETIRAR CONVOCATORIA" else "CONVOCAR")
+                                            }
+                                        }
+                                        if(staff && row?.invited==true) {
+                                            TextButton(onClick={responseOpen=!responseOpen},modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {
+                                                Text(if(responseOpen) "Ocultar opciones de respuesta" else "Registrar respuesta del jugador")
+                                            }
+                                            if(responseOpen) {
+                                                Text("En nombre del jugador",style=MaterialTheme.typography.labelLarge)
+                                                Button(shape=MaterialTheme.shapes.large,onClick={vm.respond(id,Availability.CONFIRMED,recordedByCoach=true)},enabled=canWrite,
+                                                    modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("Registrar que asistirá")}
+                                                OutlinedButton(shape=MaterialTheme.shapes.large,onClick={vm.respond(id,Availability.DECLINED,recordedByCoach=true)},enabled=canWrite,
+                                                    modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("Registrar que no asistirá")}
+                                            }
+                                        }
+                                        if(id in ownIds && row?.invited==true) Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                            Button(shape=MaterialTheme.shapes.large,onClick={vm.respond(id,Availability.CONFIRMED)},enabled=canWrite,modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("Confirmo")}
+                                            OutlinedButton(shape=MaterialTheme.shapes.large,onClick={vm.respond(id,Availability.DECLINED)},enabled=canWrite,modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("No puedo")}
                                         }
                                     }
-                                    if (id in ownIds && row?.invited == true) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(onClick = { vm.respond(id, Availability.CONFIRMED) }, enabled = canWrite) { Text("Confirmo") }
-                                        OutlinedButton(onClick = { vm.respond(id, Availability.DECLINED) }, enabled = canWrite) { Text("No puedo") }
-                                    }
-                                } }
+                                }
                             }
                         }
                     } else lineupStates.SaveableStateProvider("${match.id}/${preparation.teamId}") {
@@ -224,6 +272,9 @@ internal fun LineupContent(preparation: MatchPreparation, staff: Boolean, canWri
     LaunchedEffect(dirty) { onDirtyChange(dirty) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (staff || preparation.lineupCurrent) item {
+                PitchLineupBoard(starters, subs, positions, preparation.roster)
+            }
             item {
                 Text(if (preparation.lineupCurrent) "Alineación guardada y vigente" else if (preparation.hasLineup)
                     "Cambió la convocatoria o una respuesta. El entrenador debe revisar la alineación." else "El entrenador todavía no guardó una alineación.")
@@ -239,7 +290,7 @@ internal fun LineupContent(preparation: MatchPreparation, staff: Boolean, canWri
                         Text(row?.name ?: "Ficha no disponible", style = MaterialTheme.typography.titleMedium)
                         if (!eligible) {
                             Text("Este jugador ya no está confirmado. Retíralo de la alineación antes de guardar.")
-                            OutlinedButton(onClick = {
+                            OutlinedButton(shape=MaterialTheme.shapes.large,onClick= {
                                 starters = starters - id; subs = subs - id; positions = positions - id; dirty = true
                             }, enabled = canWrite) { Text("Quitar de esta alineación") }
                         }
@@ -256,7 +307,7 @@ internal fun LineupContent(preparation: MatchPreparation, staff: Boolean, canWri
                         if (id in starters || id in subs) {
                             var open by remember { mutableStateOf(false) }
                             Box {
-                                OutlinedButton(onClick = { open = true }, enabled = canWrite) { Text(UiInteractionPolicy.positionLabel(positions[id] ?: "DELANTERO")) }
+                                OutlinedButton(shape=MaterialTheme.shapes.large,onClick= { open = true }, enabled = canWrite) { Text(UiInteractionPolicy.positionLabel(positions[id] ?: "DELANTERO")) }
                                 DropdownMenu(expanded = open && canWrite, onDismissRequest = { open = false }) {
                                     MatchPreparationPolicy.positions.forEach { position -> DropdownMenuItem(text = { Text(UiInteractionPolicy.positionLabel(position)) },
                                         onClick = { positions = positions + (id to position); dirty = true; open = false }) }
@@ -272,7 +323,7 @@ internal fun LineupContent(preparation: MatchPreparation, staff: Boolean, canWri
                 items(preparation.substitutes, key = { "sub-$it" }) { id -> Text("${preparation.roster[id]?.name.orEmpty()} · ${UiInteractionPolicy.positionLabel(preparation.positions[id].orEmpty())}") }
             }
         }
-        if (staff) Surface(shadowElevation = 4.dp, tonalElevation = 3.dp) {
+        if (staff) Surface(color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=0.dp,tonalElevation=0.dp) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val validation = runCatching { MatchPreparationPolicy.validateLineup(preparation, starters, subs, positions) }.exceptionOrNull()?.message
                 val stale = baseRevision != preparation.revision
@@ -282,11 +333,28 @@ internal fun LineupContent(preparation: MatchPreparation, staff: Boolean, canWri
                     TextButton(onClick = { reload() }, enabled = canWrite) { Text("Volver a cargar alineación") }
                 }
                 validation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                Button(onClick = { save(starters, subs, positions, baseRevision) { dirty = false } },
-                    enabled = canWrite && !stale && validation == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(shape=MaterialTheme.shapes.large,onClick= { save(starters, subs, positions, baseRevision) { dirty = false } },
+                    enabled = canWrite && !stale && validation == null, modifier = Modifier.fillMaxWidth().heightIn(min = PitchDimensions.PrimaryButton)) {
                     Text("Guardar alineación")
                 }
             }
         }
     }
+}
+
+@Composable
+private fun PreparationMatchContext(match:LiveMatch,preparation:MatchPreparation?) {
+                OutlinedCard(Modifier.fillMaxWidth(),
+                    colors=CardDefaults.outlinedCardColors(containerColor=MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text("PRÓXIMO ENCUENTRO",style=PitchTactical,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(match.name,style=MaterialTheme.typography.headlineMedium)
+                        if(match.date>0) Text(java.text.SimpleDateFormat("EEEE dd MMM · HH:mm",java.util.Locale("es","PE")).format(java.util.Date(match.date)),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.secondary)
+                        val invitations=preparation?.roster?.values?.filter {it.invited}.orEmpty()
+                        val confirmed=invitations.count {it.response==Availability.CONFIRMED}
+                        Text("${invitations.size} CONVOCADOS · $confirmed CONFIRMADOS",style=PitchTactical,color=MaterialTheme.colorScheme.primary)
+                        LinearProgressIndicator(progress={if(invitations.isEmpty())0f else confirmed.toFloat()/invitations.size},modifier=Modifier.fillMaxWidth())
+                        Text("Respuestas confirmadas de la convocatoria actual",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
 }

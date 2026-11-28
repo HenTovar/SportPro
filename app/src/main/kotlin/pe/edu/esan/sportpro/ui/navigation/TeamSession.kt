@@ -19,7 +19,8 @@ data class TeamSession(
     val account: User? = profile,
     val child: FamilyChild? = null,
     val selectChild: (String) -> Unit = {},
-    val refresh: () -> Unit = {}
+    val refresh: () -> Unit = {},
+    val navigationProfile: User? = profile
 )
 val LocalTeamSession = staticCompositionLocalOf { TeamSession() }
 
@@ -39,17 +40,25 @@ fun rememberTeamSession(refreshKey: String = ""): TeamSession {
     var remembered by remember(uid) { mutableStateOf(if (uid.isBlank()) "" else prefs.getString(StructurePolicy.selectionKey(uid)!!, "").orEmpty()) }
     var childKey by remember(uid) { mutableStateOf(if (uid.isBlank()) "" else prefs.getString("last_child_$uid", "").orEmpty()) }
     var revision by remember { mutableIntStateOf(0) }
+    var navigationSnapshot by remember(uid) { mutableStateOf(NavigationProfileSnapshot(uid)) }
     var profile by remember(uid) { mutableStateOf<User?>(null) }
     var teams by remember(uid) { mutableStateOf<List<Team>>(emptyList()) }
     var loading by remember(uid) { mutableStateOf(true) }
     var error by remember(uid) { mutableStateOf<String?>(null) }
     LaunchedEffect(uid, refreshKey, revision) {
+        navigationSnapshot = navigationSnapshot.update(uid,null,loading=true)
         loading = true; error = null; teams = emptyList(); profile = null
-        if (uid.isBlank()) { loading = false; return@LaunchedEffect }
+        if (uid.isBlank()) { navigationSnapshot = navigationSnapshot.update(uid,null,loading=false); loading = false; return@LaunchedEffect }
         when (val result = container.authRepository.getCurrentUser().first { it !is Result.Loading }) {
-            is Result.Success -> profile = result.data?.takeIf { it.uid == uid }
-            is Result.Error -> error = result.message
-            else -> Unit
+            is Result.Success -> {
+                profile = result.data?.takeIf { it.uid == uid }
+                navigationSnapshot = navigationSnapshot.update(uid,profile,loading=false)
+            }
+            is Result.Error -> {
+                error = result.message
+                navigationSnapshot = navigationSnapshot.refreshFailed(uid)
+            }
+            else -> navigationSnapshot = navigationSnapshot.update(uid,null,loading=false)
         }
         val user = profile
         if (user?.isActive == true) {
@@ -75,6 +84,11 @@ fun rememberTeamSession(refreshKey: String = ""): TeamSession {
     val child = FamilyPolicy.selected(profile, childKey)
     val displayProfile = if (profile?.role == UserRole.PADRE && child != null)
         profile?.copy(teamId = child.teamId, playerId = child.playerId) else profile
+    val navigationChild = FamilyPolicy.selected(navigationSnapshot.profile,childKey)
+    val navigationProfile = navigationSnapshot.profile?.let { account ->
+        if(account.role==UserRole.PADRE && navigationChild!=null)
+            account.copy(teamId=navigationChild.teamId,playerId=navigationChild.playerId) else account
+    }
     val selected = StructurePolicy.selectedTeam(displayProfile, remembered, teams)
     LaunchedEffect(uid, selected?.id) {
         if (uid.isNotBlank() && selected != null) prefs.edit().putString(StructurePolicy.selectionKey(uid)!!, selected.id).apply()
@@ -92,7 +106,7 @@ fun rememberTeamSession(refreshKey: String = ""): TeamSession {
             childKey = key
             prefs.edit().putString("last_child_$uid", key).apply()
         }
-    }, refresh = { revision++ })
+    }, refresh = { revision++ }, navigationProfile = navigationProfile)
 }
 
 /** Keep route context aligned after the authenticated team list has loaded. */

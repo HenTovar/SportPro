@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.PersistentCacheSettings
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.flow.MutableStateFlow
 import pe.edu.esan.sportpro.MainActivity
 import pe.edu.esan.sportpro.ui.navigation.TeamSession
 import pe.edu.esan.sportpro.data.model.RolePolicy
@@ -54,6 +56,7 @@ class LocalNotifier(private val context: Context) {
 }
 val LocalTeamFeatures=staticCompositionLocalOf { FeatureState() }
 val LocalNetworkConnected=staticCompositionLocalOf { true }
+val LocalOfflineNotice=staticCompositionLocalOf { false }
 
 @Composable
 fun FeatureRuntime(session: TeamSession,content:@Composable ()->Unit) {
@@ -64,12 +67,25 @@ fun FeatureRuntime(session: TeamSession,content:@Composable ()->Unit) {
     var state by remember(uid,team,session.child?.key) { mutableStateOf(FeatureState(team=team,loading=team.isNotBlank())) }
     val manager=remember { context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager }
     fun online()=manager.activeNetwork?.let { manager.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) } == true
-    var connected by remember { mutableStateOf(online()) }
+    val connectivity=remember(manager) { MutableStateFlow(online()) }
+    val observedNetwork=remember(manager) { AtomicReference(manager.activeNetwork) }
+    val connected by connectivity.collectAsState()
+    val noticeFlow=remember(connectivity) { connectivity.offlineNoticeVisible() }
+    val offlineNotice by noticeFlow.collectAsState(initial=false)
     DisposableEffect(manager) {
         val callback=object:ConnectivityManager.NetworkCallback(){
-            override fun onAvailable(network:Network){connected=online()}
-            override fun onLost(network:Network){connected=online()}
-            override fun onCapabilitiesChanged(network:Network,caps:NetworkCapabilities){connected=online()}
+            override fun onAvailable(network:Network){
+                observedNetwork.set(network)
+                // Wait for this network's capabilities callback; synchronous queries can race here.
+                connectivity.value=false
+            }
+            override fun onLost(network:Network){
+                val observed=observedNetwork.get()
+                if(observed==network && observedNetwork.compareAndSet(observed,null))connectivity.value=false
+            }
+            override fun onCapabilitiesChanged(network:Network,caps:NetworkCapabilities){
+                if(observedNetwork.get()==network)connectivity.value=caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
         }
         manager.registerDefaultNetworkCallback(callback)
         onDispose{manager.unregisterNetworkCallback(callback)}
@@ -81,19 +97,13 @@ fun FeatureRuntime(session: TeamSession,content:@Composable ()->Unit) {
             repo.observe(team,RolePolicy.isStaff(session.account?.role),session.profile?.playerId.orEmpty()) { notifier.send(uid,it) }.collect { state=it }
         }
     }
-    CompositionLocalProvider(LocalTeamFeatures provides state,LocalNetworkConnected provides connected,content=content)
+    CompositionLocalProvider(LocalTeamFeatures provides state,LocalNetworkConnected provides connected,LocalOfflineNotice provides offlineNotice,content=content)
 }
 @Composable
 fun ConnectionBanner() {
     val state=LocalTeamFeatures.current
     val online=LocalNetworkConnected.current
-    val text=when {
-        !online -> "Sin conexión · datos guardados en este dispositivo; los cambios esperan sincronización"
-        state.error!=null -> "No se pudieron confirmar los datos del equipo; vuelve a cargar la sesión"
-        state.pending -> "Cambios del equipo pendientes de sincronizar"
-        state.cached && state.team.isNotBlank() -> "Mostrando caché · esperando confirmación del servidor"
-        else -> null
-    }
+    val text=ConnectionNotice.text(online,LocalOfflineNotice.current,state)
     if(text!=null) Surface(color=MaterialTheme.colorScheme.tertiaryContainer,modifier=Modifier.fillMaxWidth()) {
         Text(text,Modifier.padding(horizontal=12.dp,vertical=8.dp),style=MaterialTheme.typography.bodySmall)
     }

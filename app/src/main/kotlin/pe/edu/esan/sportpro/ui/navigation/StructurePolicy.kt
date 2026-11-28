@@ -11,10 +11,29 @@ object StructurePolicy {
     fun isPrimaryDestination(route: String) = route.substringBefore('?').substringBefore('/') in
         setOf("home", "profile", "teams", "team", "matches", "community")
     fun selectionKey(uid: String) = uid.takeIf { it.isNotBlank() }?.let { "last_team_$it" }
-    fun destinations(user: User?): List<String> =
-        if (user?.isActive == true && (RolePolicy.isStaff(user.role) || user.teamId.isNotBlank()))
-            listOf("Inicio", "Partidos", "Equipo", "Comunidad", "Perfil")
-        else listOf("Inicio", "Perfil")
+    // Only confirmed role/activation determine tabs; team context and routes never filter them.
+    fun destinations(user: User?): List<String> {
+        if(user?.isActive!=true)return listOf("Inicio","Perfil")
+        return when(user.role) {
+            UserRole.ADMIN, UserRole.ENTRENADOR, UserRole.JUGADOR, UserRole.PADRE ->
+                listOf("Inicio", "Partidos", "Equipo", "Comunidad", "Perfil")
+        }
+    }
+    fun activeDestination(route: String, teamPicker: String? = null): String {
+        val root = route.substringBefore('?').substringBefore('/')
+        val picker = teamPicker ?: route.substringAfter('?', "").split('&')
+            .firstOrNull { it.startsWith("pick=") }?.substringAfter('=')
+        return when {
+            root == "teams" && picker == "matches" -> "Partidos"
+            root == "teams" && picker == "community" -> "Comunidad"
+            root in setOf("matches", "liveMatch") -> "Partidos"
+            root == "community" -> "Comunidad"
+            root in setOf("profile", "adminRequests", "appearance", "myData") -> "Perfil"
+            root in setOf("teams", "team", "teamFeatures", "players", "createTeam", "editTeam", "createPlayer", "editPlayer",
+                "trainings", "createTraining", "editTraining", "attendance", "attendanceHistory", "simulatedFees") -> "Equipo"
+            else -> "Inicio"
+        }
+    }
     fun selectedTeam(user: User?, remembered: String, teams: List<Team>): Team? {
         if (user?.isActive != true) return null
         val allowed = teams.filter { it.id.isNotBlank() && it.isActive && RolePolicy.canReadTeam(user, it.id) }

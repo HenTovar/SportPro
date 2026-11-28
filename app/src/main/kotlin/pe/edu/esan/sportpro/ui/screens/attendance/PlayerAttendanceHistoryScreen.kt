@@ -2,6 +2,7 @@
 
 package pe.edu.esan.sportpro.ui.screens.attendance
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import pe.edu.esan.sportpro.ui.navigation.safeBack
 
 import androidx.compose.foundation.layout.*
@@ -42,117 +43,42 @@ fun PlayerAttendanceHistoryScreen(
         viewModel.loadAttendanceHistory(teamId, playerId)
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Historial de Asistencia") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.safeBack() }) {
-                        Icon(Icons.Filled.ArrowBack, "Back")
-                    }
+    Scaffold(topBar = {
+        pe.edu.esan.sportpro.ui.common.PitchTopBar("SPORTPRO · CONTROL DE ASISTENCIA", "HISTORIAL DE ASISTENCIA", navigation = {
+            pe.edu.esan.sportpro.ui.common.BackButton(onClick = { navController.safeBack() })
+        })
+    }) { paddingValues ->
+        LazyColumn(Modifier.fillMaxSize().padding(paddingValues), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            uiState.player?.let { player -> item {
+                PitchDetailPanel {
+                    PitchDetailHeading("CONTROL DE ASISTENCIA", "HISTORIAL DEL JUGADOR")
+                    Text(player.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Posición: ${player.position}", style = MaterialTheme.typography.bodyMedium)
                 }
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Información del jugador
-            uiState.player?.let { player ->
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = player.name,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Posición: ${player.position}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-
-            // Porcentaje de asistencia
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Porcentaje de Asistencia",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = if (uiState.isLoading || uiState.error != null || uiState.records.isEmpty()) "—" else String.format("%.1f%%", uiState.attendancePercentage),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-
-            if (uiState.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            }
-
-            if (uiState.error != null) {
-                Text(
-                    uiState.error ?: "Error desconocido",
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
+            } }
+            item { PitchDetailPanel {
+                Text("Porcentaje de Asistencia", style = MaterialTheme.typography.titleLarge)
+                Text(if (uiState.isLoading || uiState.error != null || uiState.records.isEmpty()) "—" else String.format("%.1f%%", uiState.attendancePercentage),
+                    style = pe.edu.esan.sportpro.ui.theme.PitchScore, color = MaterialTheme.colorScheme.primary)
+            } }
+            if (uiState.isLoading) item { CircularProgressIndicator() }
+            if (uiState.error != null) item { Text(uiState.error ?: "Error desconocido", color = MaterialTheme.colorScheme.error) }
             if (!uiState.isLoading && uiState.error == null) {
-                AttendanceCalendar(uiState.trainings, uiState.records)
-
-                Text("Entrenamientos programados", style = MaterialTheme.typography.titleMedium)
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (uiState.trainings.isEmpty()) {
-                        item { Text("No hay entrenamientos programados") }
-                    }
-                    items(uiState.trainings, key = { it.id }) { training ->
-                        val record = uiState.records.find { it.trainingId == training.id }
-                        Card(Modifier.fillMaxWidth()) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(training.name)
-                                    Text(java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
-                                        .format(java.util.Date(training.date)))
-                                }
-                                Text(if (training.status == pe.edu.esan.sportpro.data.model.TrainingStatus.CANCELADO)
-                                    "Cancelado" else record?.status?.let { attendanceStatusLabel(it) } ?: "Sin registrar")
-                            }
-                        }
-                    }
-                    // Keep historical marks visible if their training is no longer available.
-                    items(uiState.records.filter { record -> uiState.trainings.none { it.id == record.trainingId } }) { record ->
-                        AttendanceRecordItem(record)
+                item { PitchDetailPanel { AttendanceCalendar(uiState.trainings, uiState.records) } }
+                item { PitchDetailSection("ENTRENAMIENTOS PROGRAMADOS") }
+                if (uiState.trainings.isEmpty()) { item { Text("No hay entrenamientos programados") } }
+                items(uiState.trainings, key = { it.id }) { training ->
+                    val record = uiState.records.find { it.trainingId == training.id }
+                    PitchDetailPanel {
+                        Text(training.name, style = MaterialTheme.typography.titleLarge)
+                        Text(java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(training.date)))
+                        Text(if (training.status == pe.edu.esan.sportpro.data.model.TrainingStatus.CANCELADO)
+                            "Cancelado" else record?.status?.let { attendanceStatusLabel(it) } ?: "Sin registrar", color = MaterialTheme.colorScheme.primary)
                     }
                 }
+                // Keep historical marks visible if their training is no longer available.
+                items(uiState.records.filter { record -> uiState.trainings.none { it.id == record.trainingId } }) { record -> AttendanceRecordItem(record) }
             }
         }
     }
@@ -170,15 +96,9 @@ fun AttendanceRecordItem(
             .fillMaxWidth()
             .heightIn(min = 60.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
@@ -190,7 +110,7 @@ fun AttendanceRecordItem(
                         java.util.Date(record.recordedAt)
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -244,9 +164,9 @@ private fun AttendanceCalendar(
     val days = month.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { monthOffset-- }) { Text("‹") }
+            TextButton(onClick = { monthOffset-- }, modifier = Modifier.heightIn(min = 52.dp)) { Text("‹") }
             Text(java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault()).format(month.time))
-            TextButton(onClick = { monthOffset++ }) { Text("›") }
+            TextButton(onClick = { monthOffset++ }, modifier = Modifier.heightIn(min = 52.dp)) { Text("›") }
         }
         Row(Modifier.fillMaxWidth()) {
             listOf("L", "M", "M", "J", "V", "S", "D").forEach { day ->

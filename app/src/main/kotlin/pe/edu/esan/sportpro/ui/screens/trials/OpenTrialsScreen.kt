@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.trials
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -90,22 +91,21 @@ fun OpenTrialsScreen(user: User, onBack: () -> Unit) {
     }
     val filterError = filters.validate()
     val visible = if(filterError == null) OpenTrialsPolicy.filter(notices,filters) else emptyList()
-    Scaffold(topBar={ TopAppBar(title={Text("Pruebas abiertas")},navigationIcon={
-        IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Volver")}
+    Scaffold(topBar={ pe.edu.esan.sportpro.ui.common.PitchTopBar("SPORTPRO · CONVOCATORIAS", "PRUEBAS ABIERTAS", navigation={
+        pe.edu.esan.sportpro.ui.common.BackButton(onClick=onBack)
     }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item {
-                Text("Encuentra la próxima oportunidad",style=MaterialTheme.typography.headlineSmall)
-                Text("Avisos institucionales revisados por administración. No se publican contactos ni datos personales.")
+                PitchDetailHeading("OPORTUNIDADES EN CANCHA", "PRUEBAS ABIERTAS", "Avisos institucionales revisados por administración. No se publican contactos ni datos personales.")
                 if(fromCache) Text("Datos guardados en este dispositivo o cambios aún sin confirmar. La lista puede estar desactualizada.",
                     color=MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick={refresh++},enabled=!busy) { Text("Recargar avisos") }
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    FilterChip(mode=="published",{mode="published"},label={Text("Publicados")})
+                TextButton(onClick={refresh++},enabled=!busy, modifier = Modifier.heightIn(min = 52.dp)) { Text("Recargar avisos") }
+                Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    FilterChip(mode=="published",{mode="published"},label={Text("Publicados")}, modifier = Modifier.heightIn(min = 52.dp))
                     if(user.role == UserRole.ADMIN && user.isActive)
-                        FilterChip(mode=="pending",{mode="pending"},label={Text("Por revisar")})
-                    if(staff) FilterChip(mode=="team",{mode="team"},label={Text("Mi equipo")})
+                        FilterChip(mode=="pending",{mode="pending"},label={Text("Por revisar")}, modifier = Modifier.heightIn(min = 52.dp))
+                    if(staff) FilterChip(mode=="team",{mode="team"},label={Text("Mi equipo")}, modifier = Modifier.heightIn(min = 52.dp))
                 }
                 if(mode=="team") TrialChoice("Equipo",teams.firstOrNull { it.id==teamId }?.name ?: "Sin equipo",
                     teams.map { it.id to it.name }) { teamId=it }
@@ -113,8 +113,8 @@ fun OpenTrialsScreen(user: User, onBack: () -> Unit) {
                     modifier=Modifier.fillMaxWidth()) { Text("Proponer aviso") }
                 if(staff && teams.isEmpty()) Text(teamError ?: "No hay equipos activos asignados para proponer avisos.")
             }
-            item { ElevatedCard { Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("Filtrar avisos",style=MaterialTheme.typography.titleMedium)
+            item { PitchDetailPanel {
+                PitchDetailSection("FILTRAR AVISOS")
                 TrialChoice<TeamCategory?>("Categoría",filters.category?.let(UiInteractionPolicy::categoryLabel) ?: "Todas",
                     listOf(null to "Todas")+TeamCategory.entries.map { it to UiInteractionPolicy.categoryLabel(it) }) { filters=filters.copy(category=it) }
                 TrialChoice("Posición",filters.position.label,TrialPosition.entries.map { it to it.label }) { filters=filters.copy(position=it) }
@@ -125,8 +125,8 @@ fun OpenTrialsScreen(user: User, onBack: () -> Unit) {
                 OutlinedTextField(filters.location,{filters=filters.copy(location=it)},label={Text("Lugar")},
                     singleLine=true,modifier=Modifier.fillMaxWidth())
                 filterError?.let { Text(it,color=MaterialTheme.colorScheme.error) }
-                TextButton(onClick={filters=OpenTrialFilters()}) { Text("Limpiar filtros") }
-            } } }
+                TextButton(onClick={filters=OpenTrialFilters()}, modifier = Modifier.heightIn(min = 52.dp)) { Text("Limpiar filtros") }
+            } }
             if(loading || busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             error?.let { item { Text(it,color=MaterialTheme.colorScheme.error) } }
             message?.let { item { Text(it,color=MaterialTheme.colorScheme.primary) } }
@@ -135,18 +135,21 @@ fun OpenTrialsScreen(user: User, onBack: () -> Unit) {
                     else if(mode=="pending") "No hay propuestas por revisar con estos filtros." else "No hay avisos con estos filtros.")
             }
             items(visible,key={it.id}) { trial ->
-                ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text(trial.draft.title,style=MaterialTheme.typography.titleLarge)
+                PitchDetailPanel {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(12.dp), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(trial.draft.title, style=MaterialTheme.typography.headlineMedium, modifier=Modifier.weight(1f))
+                        Icon(pe.edu.esan.sportpro.ui.common.PitchIcons.Ball, null, Modifier.size(32.dp), tint=MaterialTheme.colorScheme.primary)
+                    }
                     Text("${UiInteractionPolicy.categoryLabel(trial.draft.category)} · ${trial.draft.position.label}")
                     Text("${OpenTrialDates.format(trial.draft.dateMillis)} · ${trial.draft.location}")
                     Text(trial.draft.description)
                     Text(when(trial.state) { TrialState.PENDING -> "Pendiente de aprobación";TrialState.PUBLISHED -> "Publicado";TrialState.REJECTED -> "Rechazado: puedes corregir y reenviar" })
-                    if(OpenTrialsPolicy.canRevise(user,trial)) TextButton(onClick={editing=trial;editor=true},enabled=!busy) { Text("Editar y enviar a revisión") }
-                    if(OpenTrialsPolicy.canModerate(user,trial)) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Button(onClick={moderation=trial to true},enabled=!busy) { Text("Aprobar") }
-                        OutlinedButton(onClick={moderation=trial to false},enabled=!busy) { Text("Rechazar") }
+                    if(OpenTrialsPolicy.canRevise(user,trial)) TextButton(onClick={editing=trial;editor=true},enabled=!busy, modifier = Modifier.heightIn(min = 52.dp)) { Text("Editar y enviar a revisión") }
+                    if(OpenTrialsPolicy.canModerate(user,trial)) Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Button(onClick={moderation=trial to true},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Aprobar") }
+                        OutlinedButton(onClick={moderation=trial to false},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Rechazar") }
                     }
-                } }
+                }
             }
         }
     }
@@ -162,8 +165,8 @@ fun OpenTrialsScreen(user: User, onBack: () -> Unit) {
             Text(if(publish)"Confirma que el aviso sólo contiene información institucional y no incluye datos personales, datos de menores ni contactos. Será visible para las cuentas activas registradas."
                 else "El aviso no se publicará. El personal del equipo podrá corregirlo y volver a enviarlo.")
             error?.let { Text(it,color=MaterialTheme.colorScheme.error) }
-        }},confirmButton={TextButton(onClick={perform(if(publish) "Aviso aprobado y publicado." else "Propuesta rechazada. El personal del equipo puede corregirla y reenviarla.") { repository.moderate(user,trial.id,trial.revision,publish) }},enabled=!busy){Text("Confirmar")}},
-        dismissButton={TextButton(onClick={moderation=null},enabled=!busy){Text("Cancelar")}})
+        }},confirmButton={TextButton(onClick={perform(if(publish) "Aviso aprobado y publicado." else "Propuesta rechazada. El personal del equipo puede corregirla y reenviarla.") { repository.moderate(user,trial.id,trial.revision,publish) }},enabled=!busy, modifier = Modifier.heightIn(min = 52.dp)){Text("Confirmar")}},
+        dismissButton={TextButton(onClick={moderation=null},enabled=!busy, modifier = Modifier.heightIn(min = 52.dp)){Text("Cancelar")}})
     }
 }
 
@@ -212,5 +215,5 @@ private fun TrialEditor(teams: List<Team>, editing: OpenTrial?, preferredTeam: S
                 localError=OpenTrialsPolicy.validate(draft)
                 if(localError==null) onSave(draft)
             }
-        }) { Text(if(busy)"Guardando…" else "Enviar a revisión") }},dismissButton={TextButton(onClick=onDismiss,enabled=!busy){Text("Cancelar")}})
+        }, modifier = Modifier.heightIn(min = 52.dp)) { Text(if(busy)"Guardando…" else "Enviar a revisión") }},dismissButton={TextButton(onClick=onDismiss,enabled=!busy, modifier = Modifier.heightIn(min = 52.dp)){Text("Cancelar")}})
 }

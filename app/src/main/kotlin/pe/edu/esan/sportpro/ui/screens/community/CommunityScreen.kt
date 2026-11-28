@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.community
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,28 +46,28 @@ fun CommunityScreen(team:String,nav:NavHostController,embedded:Boolean=false) {
     val state by vm.state.collectAsState();val moderator=RolePolicy.isStaff(state.profile?.role)
     val composer=state.composer;val text=composer.text;val editing=composer.postId
     var report by remember {mutableStateOf<CommunityPost?>(null)};var reason by remember {mutableStateOf("")}
-    Scaffold(topBar={if(!embedded)TopAppBar(title={Text("Comunidad")},navigationIcon={pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(nav)})}) {padding->
+    Scaffold(topBar={if(!embedded)PitchTopBar("SPORTPRO · COMUNIDAD", "MURO DEL EQUIPO", navigation={pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(nav)})}) {padding->
         LazyColumn(Modifier.padding(padding),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
             item {
-                SportHero("DENTRO Y FUERA DE LA CANCHA","Somos equipo","Un espacio privado para celebrar, acompañar y compartir.")
+                PitchDetailHeading("COMUNIDAD DEL EQUIPO", "MURO DEL EQUIPO", "Publicaciones y conversaciones de tu equipo.")
                 Spacer(Modifier.height(12.dp))
                 StatusBadge("Sólo tu equipo y personal autorizado",BadgeTone.Positive)
             }
-            state.error?.let {message->item {MessageNotice(message,true);TextButton(onClick=vm::clearError){Text("Cerrar aviso")}}}
-            item {ElevatedCard(elevation=CardDefaults.elevatedCardElevation(defaultElevation=2.dp)) {Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            state.error?.let {message->item {MessageNotice(message,true);TextButton(onClick=vm::clearError, modifier = Modifier.heightIn(min = 52.dp)){Text("Cerrar aviso")}}}
+            item {PitchDetailPanel {
                 Text(if(editing==null)"¿Qué comparte el equipo hoy?" else "Editar mi publicación",style=MaterialTheme.typography.titleMedium)
                 OutlinedTextField(text,vm::setPostText,enabled=!composer.progress.blocksSend,placeholder={Text("Comparte una buena jugada, una idea o un mensaje de ánimo…")},
                     modifier=Modifier.fillMaxWidth(),minLines=3,maxLines=6,supportingText={Text("${text.length}/1000 · sin datos personales de menores")},isError=text.length>1000)
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.End) {
-                    if(editing!=null)TextButton(onClick=vm::cancelEdit,enabled=!composer.progress.blocksSend,modifier=Modifier.heightIn(min=48.dp)){Text("Cancelar")}
-                    Button(onClick=vm::publish,enabled=state.profile!=null&&!composer.progress.blocksSend&&text.isNotBlank()&&text.length<=1000,modifier=Modifier.heightIn(min=48.dp)) {
+                Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    if(editing!=null)TextButton(onClick=vm::cancelEdit,enabled=!composer.progress.blocksSend,modifier=Modifier.heightIn(min=52.dp)){Text("Cancelar")}
+                    Button(onClick=vm::publish,enabled=state.profile!=null&&!composer.progress.blocksSend&&text.isNotBlank()&&text.length<=1000,modifier=Modifier.heightIn(min=52.dp)) {
                         Icon(Icons.Default.Send,null);Spacer(Modifier.width(8.dp));Text(if(composer.progress.phase==SubmissionPhase.SAVING)"Publicando…" else if(composer.progress.phase==SubmissionPhase.UNCERTAIN)"Sin confirmar" else if(editing==null)"Publicar" else "Guardar cambios")
                     }
                 }
                 composer.progress.message?.let {MessageNotice(it,composer.progress.phase==SubmissionPhase.REJECTED)}
-            }}}
+            }}
             if(state.loading)item {LinearProgressIndicator(Modifier.fillMaxWidth())}
-            item {SectionHeading("El pulso del equipo","Novedades y conversaciones en tiempo real")}
+            item {PitchDetailSection("PUBLICACIONES DEL EQUIPO", Icons.Default.Favorite)}
             if(!state.loading&&state.error==null&&state.posts.isEmpty())item {EmptyState(Icons.Default.Favorite,"Tu equipo tiene mucho por contar","Sé el primero en compartir un mensaje. Evita contactos, datos médicos y ubicaciones de menores.")}
             items(state.posts,key={it.id}) {post->CommunityPostCard(post,post.authorUid==state.profile?.uid,moderator,
                 onOpen={vm.open(post)},onEdit={vm.beginEdit(post)},onReport={report=post;reason=""},onModerate={vm.moderate(post)},onReports={vm.reports(post)})}
@@ -75,42 +76,42 @@ fun CommunityScreen(team:String,nav:NavHostController,embedded:Boolean=false) {
     state.selected?.let {post->val commentDraft=state.comments[post.id] ?: TextSubmission();val comment=commentDraft.text
         AlertDialog(onDismissRequest=vm::close,title={Text("Conversación del equipo")},text={Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(post.text,style=MaterialTheme.typography.bodyLarge)
-            FilledTonalButton(onClick=vm::react,enabled=post.state=="VISIBLE",modifier=Modifier.heightIn(min=48.dp)) {
+            FilledTonalButton(onClick=vm::react,enabled=post.state=="VISIBLE",modifier=Modifier.heightIn(min=52.dp)) {
                 Icon(Icons.Default.Favorite,null);Spacer(Modifier.width(8.dp));Text("${if(state.thread.liked)"Quitar Me gusta" else "Me gusta"} · ${state.thread.likes}")
             }
             HorizontalDivider()
             if(state.thread.comments.isEmpty())Text("Todavía no hay comentarios. Inicia la conversación.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             state.thread.comments.forEach {c->Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant) {Column(Modifier.padding(12.dp)) {
                 Text(if(c.state=="HIDDEN")"[Oculto por moderación] ${c.text}" else c.text)
-                if(moderator&&c.state=="VISIBLE")TextButton(onClick={vm.hideComment(c)},modifier=Modifier.heightIn(min=48.dp)){Text("Ocultar comentario")}
+                if(moderator&&c.state=="VISIBLE")TextButton(onClick={vm.hideComment(c)},modifier=Modifier.heightIn(min=52.dp)){Text("Ocultar comentario")}
             }}}
             OutlinedTextField(comment,{vm.setCommentText(post.id,it)},enabled=!commentDraft.progress.blocksSend,label={Text("Tu comentario")},supportingText={Text("${comment.length}/500")},isError=comment.length>500,modifier=Modifier.fillMaxWidth())
-            Button(onClick={vm.comment(post.id,comment)},enabled=post.state=="VISIBLE"&&!commentDraft.progress.blocksSend&&comment.isNotBlank()&&comment.length<=500,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(commentDraft.progress.phase==SubmissionPhase.SAVING)"Publicando…" else if(commentDraft.progress.phase==SubmissionPhase.UNCERTAIN)"Sin confirmar" else "Comentar")}
+            Button(onClick={vm.comment(post.id,comment)},enabled=post.state=="VISIBLE"&&!commentDraft.progress.blocksSend&&comment.isNotBlank()&&comment.length<=500,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text(if(commentDraft.progress.phase==SubmissionPhase.SAVING)"Publicando…" else if(commentDraft.progress.phase==SubmissionPhase.UNCERTAIN)"Sin confirmar" else "Comentar")}
             commentDraft.progress.message?.let {MessageNotice(it,commentDraft.progress.phase==SubmissionPhase.REJECTED)}
-        }},confirmButton={TextButton(onClick=vm::close){Text("Cerrar")}})
+        }},confirmButton={TextButton(onClick=vm::close, modifier = Modifier.heightIn(min = 52.dp)){Text("Cerrar")}})
     }
     report?.let {post->AlertDialog(onDismissRequest={report=null},title={Text("Ayúdanos a cuidar el equipo")},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text("El motivo sólo lo ve moderación. No añadas datos privados innecesarios.")
         OutlinedTextField(reason,{reason=it},label={Text("Motivo del reporte")},supportingText={Text("${reason.length}/300")})
-    }},confirmButton={TextButton(onClick={vm.report(post,reason);report=null},enabled=reason.isNotBlank()&&reason.length<=300){Text("Enviar reporte")}},dismissButton={TextButton(onClick={report=null}){Text("Cancelar")}})}
+    }},confirmButton={TextButton(onClick={vm.report(post,reason);report=null},enabled=reason.isNotBlank()&&reason.length<=300, modifier = Modifier.heightIn(min = 52.dp)){Text("Enviar reporte")}},dismissButton={TextButton(onClick={report=null}, modifier = Modifier.heightIn(min = 52.dp)){Text("Cancelar")}})}
     state.reports?.let {reports->AlertDialog(onDismissRequest=vm::closeReports,title={Text("Reportes · moderación")},text={LazyColumn(Modifier.heightIn(max=350.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         if(reports.isEmpty())item {Text("Esta publicación no tiene reportes.")}
         items(reports){Text("Miembro ${it.reporter.take(8)}: ${it.reason}")}
-    }},confirmButton={TextButton(onClick=vm::closeReports){Text("Cerrar")}})}
+    }},confirmButton={TextButton(onClick=vm::closeReports, modifier = Modifier.heightIn(min = 52.dp)){Text("Cerrar")}})}
 }
 
 @Composable
 fun CommunityPostCard(post:CommunityPost,own:Boolean,moderator:Boolean,onOpen:()->Unit={},onEdit:()->Unit={},onReport:()->Unit={},onModerate:()->Unit={},onReports:()->Unit={}) {
     var menu by remember {mutableStateOf(false)}
-    ElevatedCard(Modifier.fillMaxWidth().animateContentSize(),elevation=CardDefaults.elevatedCardElevation(defaultElevation=2.dp)) {Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+    PitchDetailPanel(Modifier.animateContentSize()) {
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            Surface(shape=CircleShape,color=MaterialTheme.colorScheme.primaryContainer,modifier=Modifier.size(44.dp)) {Box(contentAlignment=Alignment.Center){Icon(Icons.Default.Person,null,tint=MaterialTheme.colorScheme.onPrimaryContainer)}}
+            Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceContainerHigh,modifier=Modifier.size(52.dp)) {Box(contentAlignment=Alignment.Center){Icon(Icons.Default.Person,null,tint=MaterialTheme.colorScheme.primary)}}
             Column(Modifier.weight(1f)) {
                 Text(if(own)"Mi publicación" else "Integrante del equipo",style=MaterialTheme.typography.titleSmall)
                 Text(if(post.at>0)SimpleDateFormat("dd MMM · HH:mm",Locale.getDefault()).format(Date(post.at)) else "Hora pendiente",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box {
-                IconButton(onClick={menu=true},modifier=Modifier.size(48.dp)){Icon(Icons.Default.MoreVert,"Opciones de publicación")}
+                IconButton(onClick={menu=true},modifier=Modifier.size(52.dp)){Icon(Icons.Default.MoreVert,"Opciones de publicación")}
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}) {
                     if(own&&post.state=="VISIBLE")DropdownMenuItem(text={Text("Editar")},onClick={menu=false;onEdit()})
                     if(post.state=="VISIBLE")DropdownMenuItem(text={Text("Reportar")},onClick={menu=false;onReport()})
@@ -123,11 +124,11 @@ fun CommunityPostCard(post:CommunityPost,own:Boolean,moderator:Boolean,onOpen:()
         }
         if(post.state=="HIDDEN")StatusBadge("Oculta por moderación",BadgeTone.Warning)
         Text(post.text,style=MaterialTheme.typography.bodyLarge)
-        HorizontalDivider()
-        TextButton(onClick=onOpen,enabled=post.state=="VISIBLE"||moderator,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+        HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
+        TextButton(onClick=onOpen,enabled=post.state=="VISIBLE"||moderator,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
             Icon(Icons.Default.Favorite,null);Spacer(Modifier.width(8.dp));Text("Reaccionar y conversar")
         }
-    }}
+    }
 }
 
 @Preview(showBackground=true,widthDp=390)

@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.guided
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,12 +24,13 @@ fun GuidedRegistrationContent(busy: Boolean, message: String?,
     var accountError by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Crea tu cuenta", style = MaterialTheme.typography.headlineMedium)
-        Text("Elige tu perfil y completa tus datos. Podrás revisarlos en Perfil → Mis datos.")
-        GuidedDetailsForm(draft, FormAccess.REGISTRATION, busy, errors) { draft = it; errors = emptyMap() }
+        PitchDetailHeading("SPORTPRO · ACCESO AL CLUB", "CREAR CUENTA", "Elige tu perfil y completa tus datos. Podrás revisarlos en Perfil → Mis datos.")
+        PitchDetailPanel {
+            GuidedDetailsForm(draft, FormAccess.REGISTRATION, busy, errors) { draft = it; errors = emptyMap() }
+        }
         if (draft.role != null) {
             HorizontalDivider()
-            Text("Acceso a tu cuenta", style = MaterialTheme.typography.titleMedium)
+            PitchDetailSection("ACCESO A TU CUENTA")
             OutlinedTextField(email, { email = it.take(254) }, label = { Text("Correo electrónico *") },
                 enabled = !busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth().testTag("guided_email"))
@@ -48,7 +50,7 @@ fun GuidedRegistrationContent(busy: Boolean, message: String?,
                 else -> null
             }
             if (errors.isEmpty() && accountError == null) onRegister(draft, email.trim(), password)
-        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guided_register")) { Text("Crear cuenta") }
-        TextButton(enabled = !busy, onClick = onLogin) { Text("Ya tengo cuenta") }
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("guided_register")) { Text("Crear cuenta") }
+        TextButton(enabled = !busy, onClick = onLogin, modifier = Modifier.heightIn(min = 52.dp)) { Text("Ya tengo cuenta") }
     }
 }

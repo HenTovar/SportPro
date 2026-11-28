@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.guided
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,7 +40,7 @@ fun TeamCodeScreen(teamId: String, nav: NavHostController) {
         catch (e: Exception) { message = "No se pudo cargar el registro de incorporaciones." }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Código de equipo", style = MaterialTheme.typography.headlineMedium)
+        PitchDetailHeading("PLANTEL · INCORPORACIONES", "CÓDIGO DE EQUIPO", "Invita jugadores a completar su ficha y unirse al equipo.")
         Text("El jugador completa sus datos y canjea el código en Perfil → Mis datos → Unirme a un equipo. No elijas una ficha ni escribas el UID de otra persona.")
         if (session.loading || busy) CircularProgressIndicator()
         if (!session.loading && !allowed) Text("Sólo el personal autorizado de este equipo puede generar el código.")
@@ -47,7 +48,7 @@ fun TeamCodeScreen(teamId: String, nav: NavHostController) {
         TeamCodeDisplay(code = code, allowed = allowed, busy = busy,
             onCopied = { message = "Código de equipo copiado." })
         message?.let { Text(it) }
-        Button(enabled = allowed && !busy, onClick = {
+        Button(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = allowed && !busy, onClick = {
             busy = true; message = null; code = null
             scope.launch {
                 try { code = repo.generateTeamCode(teamId); revision++ }
@@ -56,7 +57,7 @@ fun TeamCodeScreen(teamId: String, nav: NavHostController) {
                 finally { busy = false }
             }
         }) { Text("Generar / renovar código") }
-        OutlinedButton(enabled = allowed && !busy, onClick = { revokeConfirm = true }) { Text("Revocar código activo") }
+        OutlinedButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = allowed && !busy, onClick = { revokeConfirm = true }) { Text("Revocar código activo") }
         if (revokeConfirm) AlertDialog(onDismissRequest = { if (!busy) revokeConfirm = false },
             title = { Text("¿Revocar el código?") }, text = { Text("No podrá usarse para nuevas incorporaciones. Quienes ya se unieron conservan su vínculo.") },
             confirmButton = { TextButton(enabled = !busy, onClick = {
@@ -67,14 +68,16 @@ fun TeamCodeScreen(teamId: String, nav: NavHostController) {
                     catch (e: Exception) { message = "No se confirmó la revocación. Vuelve a cargar el equipo." }
                     finally { busy = false }
                 }
-            }) { Text("Sí, revocar") } }, dismissButton = { TextButton(onClick = { revokeConfirm = false }) { Text("Cancelar") } })
-        Text("Incorporaciones registradas", style = MaterialTheme.typography.titleMedium)
+            }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Sí, revocar") } }, dismissButton = { TextButton(onClick = { revokeConfirm = false }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Cancelar") } })
+        PitchDetailSection("INCORPORACIONES REGISTRADAS")
         if (joiners.isEmpty()) Text("No hay incorporaciones disponibles en este registro.")
         joiners.forEach { person ->
-            Text(person.name)
-            if (person.joinedAtMillis > 0) Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(person.joinedAtMillis)), style = MaterialTheme.typography.bodySmall)
+            PitchDetailPanel {
+                Text(person.name, style = MaterialTheme.typography.titleMedium)
+                if (person.joinedAtMillis > 0) Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(person.joinedAtMillis)), style = MaterialTheme.typography.bodySmall)
+            }
         }
-        OutlinedButton(enabled = !busy, onClick = { nav.safeBack() }) { Text("Volver") }
+        OutlinedButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, onClick = { nav.safeBack() }) { Text("Volver") }
     }
 }
 
@@ -114,7 +117,7 @@ fun GuidedPlayerEditor(teamId: String, playerId: String, nav: NavHostController)
         finally { busy = false }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (admin) "Editar ficha" else "Datos deportivos", style = MaterialTheme.typography.headlineMedium)
+        PitchDetailHeading("PLANTEL · DATOS DEL JUGADOR", if (admin) "FICHA DEL JUGADOR" else "DATOS DEPORTIVOS", "Consulta y actualiza los campos autorizados de esta ficha.")
         if (busy || session.loading) CircularProgressIndicator()
         if (!session.loading && !allowed) Text("No tienes acceso de staff a esta ficha.")
         message?.let { Text(it) }
@@ -122,8 +125,10 @@ fun GuidedPlayerEditor(teamId: String, playerId: String, nav: NavHostController)
         if (current != null && allowed) {
             val access = if (admin) FormAccess.ADMIN else FormAccess.STAFF_SPORTS
             if (!admin) Text("Sólo puedes modificar posición y pie hábil. Los datos personales los actualiza el jugador.")
-            GuidedDetailsForm(current, access, busy, errors) { draft = it; errors = emptyMap() }
-            Button(enabled = !busy, onClick = {
+            PitchDetailPanel {
+                GuidedDetailsForm(current, access, busy, errors) { draft = it; errors = emptyMap() }
+            }
+            Button(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, onClick = {
                 errors = current.errors(access)
                 if (errors.isEmpty()) {
                     busy = true; message = null
@@ -138,8 +143,8 @@ fun GuidedPlayerEditor(teamId: String, playerId: String, nav: NavHostController)
                     }
                 }
             }) { Text("Guardar cambios") }
-            GuidedFamilyCodeSection(actor, teamId, playerId, editorReady = true, busy = busy)
-            OutlinedButton(enabled = !busy, onClick = { removeConfirm = true }) { Text("Retirar del equipo") }
+            PitchDetailPanel { GuidedFamilyCodeSection(actor, teamId, playerId, editorReady = true, busy = busy) }
+            OutlinedButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, onClick = { removeConfirm = true }) { Text("Retirar del equipo") }
             if (removeConfirm) AlertDialog(onDismissRequest = { if (!busy) removeConfirm = false },
                 title = { Text("¿Retirar esta ficha del equipo?") },
                 text = { Text("La ficha queda inactiva. No se borra el historial ni se impide que la persona se una a otro equipo.") },
@@ -151,17 +156,17 @@ fun GuidedPlayerEditor(teamId: String, playerId: String, nav: NavHostController)
                         catch (e: Exception) { message = "No se confirmó el retiro. Revisa el estado actual de la ficha." }
                         finally { busy = false }
                     }
-                }) { Text("Confirmar retiro") } },
-                dismissButton = { TextButton(onClick = { removeConfirm = false }) { Text("Cancelar") } })
+                }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Confirmar retiro") } },
+                dismissButton = { TextButton(onClick = { removeConfirm = false }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Cancelar") } })
             if (admin && playerUid.isNotBlank()) {
                 HorizontalDivider()
-                Text("Trasladar a otro equipo", style = MaterialTheme.typography.titleMedium)
+                PitchDetailSection("TRASLADAR A OTRO EQUIPO")
                 Text("La ficha anterior queda inactiva; no se borra el historial.")
                 session.teams.filter { it.id != teamId && it.isActive }.forEach { team ->
                     FilterChip(selected = targetTeam == team.id, onClick = { targetTeam = team.id },
-                        enabled = !busy, label = { Text(team.name) })
+                        enabled = !busy, label = { Text(team.name) }, modifier = Modifier.heightIn(min = 52.dp))
                 }
-                OutlinedButton(enabled = !busy && targetTeam.isNotBlank(), onClick = { moveConfirm = true }) { Text("Trasladar jugador") }
+                OutlinedButton(enabled = !busy && targetTeam.isNotBlank(), onClick = { moveConfirm = true }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Trasladar jugador") }
                 if (moveConfirm) AlertDialog(onDismissRequest = { if (!busy) moveConfirm = false },
                     title = { Text("¿Confirmar traslado?") }, text = { Text("Se conservará la ficha anterior inactiva y se creará la vinculación en el nuevo equipo.") },
                     confirmButton = { TextButton(enabled = !busy, onClick = {
@@ -172,10 +177,10 @@ fun GuidedPlayerEditor(teamId: String, playerId: String, nav: NavHostController)
                             catch (e: Exception) { message = "No se confirmó el traslado. Vuelve a cargar la ficha." }
                             finally { busy = false }
                         }
-                    }) { Text("Confirmar traslado") } },
-                    dismissButton = { TextButton(onClick = { moveConfirm = false }) { Text("Cancelar") } })
+                    }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Confirmar traslado") } },
+                    dismissButton = { TextButton(onClick = { moveConfirm = false }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Cancelar") } })
             }
-        } else if (!busy && allowed) OutlinedButton(onClick = { refresh++ }) { Text("Volver a cargar") }
-        OutlinedButton(enabled = !busy, onClick = { nav.safeBack() }) { Text("Volver") }
+        } else if (!busy && allowed) OutlinedButton(onClick = { refresh++ }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Volver a cargar") }
+        OutlinedButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, onClick = { nav.safeBack() }) { Text("Volver") }
     }
 }

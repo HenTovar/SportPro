@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.auth
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,17 +46,12 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            "SportPro",
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
+        PitchDetailHeading("SPORTPRO · ACCESO AL CLUB", "INICIAR SESIÓN", "Entra con tu cuenta para continuar con tu equipo.")
+        Spacer(modifier = Modifier.height(24.dp))
 
         if (uiState.error != null) {
             Text(
@@ -66,7 +62,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        TextField(
+        OutlinedTextField(
             value = uiState.email,
             onValueChange = { viewModel.setEmail(it) },
             label = { Text("Correo electrónico") },
@@ -78,7 +74,7 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextField(
+        OutlinedTextField(
             value = uiState.password,
             onValueChange = { viewModel.setPassword(it) },
             label = { Text("Contraseña") },
@@ -96,7 +92,7 @@ fun LoginScreen(
             onClick = { viewModel.login() },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 50.dp),
+                .heightIn(min = 52.dp),
             enabled = !uiState.isLoading
         ) {
             if (uiState.isLoading) {
@@ -113,7 +109,7 @@ fun LoginScreen(
 
         TextButton(onClick = {
             navController.navigate(NavigationRoute.REGISTER)
-        }) {
+        }, modifier = Modifier.heightIn(min = 52.dp)) {
             Text("¿No tienes cuenta? Regístrate")
         }
     }

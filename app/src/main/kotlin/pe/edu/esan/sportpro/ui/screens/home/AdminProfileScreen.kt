@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.home
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import pe.edu.esan.sportpro.ui.navigation.safeBack
 
 import androidx.compose.foundation.layout.*
@@ -44,17 +45,19 @@ fun AdminProfileScreen(navController: NavHostController) {
     var requested by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Perfil", style = MaterialTheme.typography.headlineMedium)
-        pe.edu.esan.sportpro.features.AccountControls()
-        Button(onClick = { navController.navigate("myData") }) { Text("Mis datos") }
-        HorizontalDivider()
+        PitchDetailHeading("CONFIGURACIÓN PERSONAL", "PERFIL Y APARIENCIA")
+        PitchDetailPanel {
+            PitchDetailSection("MI CUENTA")
+            Text(auth.currentUser?.email.orEmpty(), style = MaterialTheme.typography.titleMedium)
+            ProfileRoleSummary(role, roleLoading, roleLoadError, creator)
+            Button(onClick = { navController.navigate("myData") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Mis datos") }
+        }
         pe.edu.esan.sportpro.features.FeaturePreferences(auth.currentUser?.uid.orEmpty())
-        Text(auth.currentUser?.email.orEmpty())
-        ProfileRoleSummary(role, roleLoading, roleLoadError, creator)
         if (role == UserRole.ADMIN) pe.edu.esan.sportpro.ui.navigation.CoachAssignments()
         if (creator || role == UserRole.ADMIN) {
-            Button(onClick = { navController.navigate("adminRequests") }) { Text("Solicitudes de rol") }
+            Button(onClick = { navController.navigate("adminRequests") }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Solicitudes de rol") }
         }
+        PitchDetailSection("ROLES Y ACCESOS")
         RoleRequestControls(role, target, roleLoading, roleLoadError, busy, requested,
             onTarget = { target = it }, onRequest = {
                 busy = true
@@ -80,7 +83,7 @@ fun AdminProfileScreen(navController: NavHostController) {
                 try { auth.currentUser?.sendEmailVerification()?.await(); message = "Correo de verificación enviado." }
                 catch (e: Exception) { message = "No se pudo enviar la verificación." }
                 finally { busy = false }
-            } }) { Text("Enviar verificación") }
+            } }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Enviar verificación") }
             OutlinedButton(enabled = !busy, onClick = { scope.launch {
                 busy = true
                 try {
@@ -90,11 +93,18 @@ fun AdminProfileScreen(navController: NavHostController) {
                     message = if (creator) "Correo verificado." else "El correo todavía no está verificado."
                 } catch (e: Exception) { message = "No se pudo actualizar la sesión." }
                 finally { busy = false }
-            } }) { Text("Ya verifiqué mi correo") }
+            } }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Ya verifiqué mi correo") }
         }
         if (busy) CircularProgressIndicator()
-        Text(message)
-        OutlinedButton(onClick = { navController.safeBack() }) { Text("Volver") }
+        if (message.isNotBlank()) pe.edu.esan.sportpro.ui.common.MessageNotice(message)
+        PitchDetailPanel {
+            val c = MaterialTheme.colorScheme
+            MaterialTheme(colorScheme = c.copy(primary = c.error, onPrimary = c.onError,
+                primaryContainer = c.errorContainer, onPrimaryContainer = c.onErrorContainer)) {
+                pe.edu.esan.sportpro.features.AccountControls()
+            }
+        }
+        OutlinedButton(onClick = { navController.safeBack() }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Volver") }
     }
 }
 
@@ -128,16 +138,20 @@ fun AdminRequestsScreen(navController: NavHostController) {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Solicitudes de rol", style = MaterialTheme.typography.headlineMedium)
+        PitchDetailHeading("ACCESO DE ADMINISTRACIÓN", "SOLICITUDES PENDIENTES", "Revisa las solicitudes de cambio de rol autorizadas para tu cuenta.")
         if (busy) CircularProgressIndicator()
-        Text(message)
+        if (message.isNotBlank()) pe.edu.esan.sportpro.ui.common.MessageNotice(message)
         rows.filter { RolePolicy.canApprove(actorRole, isCreator(auth.currentUser), it.toRole) }.forEach { item ->
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                Text(item.email)
-                Text("${item.fromRole} → ${item.toRole.name}: ${item.status}")
-                if (item.status == "PENDING") Row {
+            PitchDetailPanel {
+                Text(item.email, style = MaterialTheme.typography.titleMedium)
+                Text("${item.fromRole} → ${item.toRole.name}: ${item.status}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (item.status == "PENDING") Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(true, false).forEach { approve ->
-                        TextButton(enabled = !busy && item.uid != auth.currentUser?.uid, onClick = {
+                        Button(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (approve) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = if (approve) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.error),
+                            enabled = !busy && item.uid != auth.currentUser?.uid, onClick = {
                             busy = true
                             scope.launch {
                                 try {
@@ -157,9 +171,9 @@ fun AdminRequestsScreen(navController: NavHostController) {
                         }) { Text(if (approve) "Aprobar" else "Rechazar") }
                     }
                 }
-            } }
+            }
         }
-        OutlinedButton(enabled = !busy, onClick = { refresh++ }) { Text("Actualizar") }
-        OutlinedButton(onClick = { navController.safeBack() }) { Text("Volver") }
+        OutlinedButton(enabled = !busy, onClick = { refresh++ }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Actualizar") }
+        OutlinedButton(onClick = { navController.safeBack() }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Volver") }
     }
 }

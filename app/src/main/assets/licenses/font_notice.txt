@@ -1,0 +1,5 @@
+SportPro uses bundled Barlow Condensed and Space Grotesk typefaces.
+The original copyright notices and SIL Open Font License 1.1 texts are included alongside this notice.
+Barlow Condensed: original static Regular, SemiBold, Bold and ExtraBold faces from Google Fonts.
+Space Grotesk: static Regular (400), Medium (500), SemiBold (600) and Bold (700) instances derived from the official variable font. Face-name metadata was updated for the static instances; copyright and licence records were retained. The supplied licence notices declare no reserved font names.
+These assets do not require a font service or network connection.

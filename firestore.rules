@@ -896,6 +896,20 @@ service cloud.firestore {
                 && request.resource.data.approvedBy == '' && request.resource.data.approvedAt == null))));
       allow delete: if false;
     }
+    // Dedicated summary configuration; role checks use the authoritative profile.
+    match /config/ia {
+      allow get: if staff();
+      allow list, delete: if false;
+      allow create, update: if staff()
+        && request.resource.data.keys().hasAll(['claudeApiKey','updatedBy','updatedAt'])
+        && request.resource.data.keys().hasOnly(['claudeApiKey','updatedBy','updatedAt'])
+        && request.resource.data.claudeApiKey is string
+        && request.resource.data.claudeApiKey.size() > 0
+        && request.resource.data.claudeApiKey.size() <= 512
+        && !request.resource.data.claudeApiKey.matches('(?s).*\\s.*')
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

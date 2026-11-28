@@ -5,7 +5,15 @@ package pe.edu.esan.sportpro.ui.screens.players
 import pe.edu.esan.sportpro.ui.navigation.safeBack
 import pe.edu.esan.sportpro.ui.navigation.BindSelectedTeam
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
+import pe.edu.esan.sportpro.ui.theme.PitchDimensions
+import pe.edu.esan.sportpro.ui.theme.PitchScore
+import pe.edu.esan.sportpro.ui.theme.PitchTactical
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
@@ -69,7 +78,6 @@ fun PlayersScreen(teamId: String, navController: NavHostController, embedded: Bo
     val esStaff = rememberEsStaff(container.authRepository)
     var query by rememberSaveable(teamId) { mutableStateOf("") }
     var selectedPosition by rememberSaveable(teamId) { mutableStateOf("") }
-    var positionMenu by remember { mutableStateOf(false) }
     var estado by remember { mutableStateOf<EstadoLista<Player>>(EstadoLista.Cargando) }
 
     LaunchedEffect(teamId) {
@@ -103,11 +111,10 @@ fun PlayersScreen(teamId: String, navController: NavHostController, embedded: Bo
             )
         },
         floatingActionButton = {
-            if (esStaff) {
-                ExtendedFloatingActionButton(onClick = { navController.navigate("createPlayer/$teamId") },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("Invitar jugadores") })
-            }
+            if(esStaff) ExtendedFloatingActionButton(
+                onClick={navController.navigate("createPlayer/$teamId")},
+                icon={Icon(Icons.Filled.Add,null)},text={Text("Invitar jugadores")},
+                modifier=Modifier.heightIn(min=PitchDimensions.PrimaryButton))
         }
     ) { padding ->
         ContenidoLista(
@@ -117,17 +124,31 @@ fun PlayersScreen(teamId: String, navController: NavHostController, embedded: Bo
         ) { jugadores ->
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start=16.dp,end=16.dp,top=16.dp,bottom=104.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
-                    OutlinedTextField(query, { query = it }, label = { Text("Buscar jugador o dorsal") },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    TextButton(onClick = { positionMenu = true }) { Text(if (selectedPosition.isBlank()) "Todas las posiciones" else selectedPosition.replace('_', ' ')) }
-                    DropdownMenu(expanded = positionMenu, onDismissRequest = { positionMenu = false }) {
-                        DropdownMenuItem(text = { Text("Todas las posiciones") }, onClick = { selectedPosition = ""; positionMenu = false })
-                        PlayerPosition.entries.forEach { position ->
-                            DropdownMenuItem(text = { Text(position.name.replace('_', ' ')) }, onClick = { selectedPosition = position.name; positionMenu = false })
+                    val c=MaterialTheme.colorScheme
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                        Text("PLANTILLA OFICIAL",style=PitchTactical,color=c.primary)
+                        Text("${jugadores.size} jugadores",style=MaterialTheme.typography.labelMedium)
+                    }
+                    if(esStaff) OutlinedCard(Modifier.fillMaxWidth().padding(vertical=12.dp),
+                        colors=CardDefaults.outlinedCardColors(containerColor=c.surfaceContainerLow),border=BorderStroke(1.dp,c.outlineVariant)) {
+                        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("ACCESO AL EQUIPO",style=PitchTactical,color=c.primary)
+                            Text("Vincula a jugadores y familias",style=MaterialTheme.typography.headlineSmall)
+                            Text("Genera y comparte un código desde el flujo de invitación.",style=MaterialTheme.typography.bodySmall)
+                            Text("Usa Invitar jugadores para abrir los códigos del equipo.",style=MaterialTheme.typography.labelLarge,color=c.primary)
+                        }
+                    }
+                    OutlinedTextField(query,{query=it},label={Text("Buscar jugador o dorsal")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                    Text("FILTRAR POR POSICIÓN",style=PitchTactical,modifier=Modifier.padding(top=16.dp,bottom=8.dp))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selectedPosition.isBlank(),{selectedPosition=""},label={Text("TODOS (${jugadores.size})")},modifier=Modifier.heightIn(min=PitchDimensions.MinimumTouch))
+                        PlayerPosition.entries.forEach {position ->
+                            val count=jugadores.count {it.position==position}
+                            FilterChip(selectedPosition==position.name,{selectedPosition=position.name},label={Text("${position.name.replace('_',' ')} ($count)")},modifier=Modifier.heightIn(min=PitchDimensions.MinimumTouch))
                         }
                     }
                 }
@@ -147,36 +168,39 @@ fun PlayersScreen(teamId: String, navController: NavHostController, embedded: Bo
 }
 
 @Composable
-private fun TarjetaJugador(jugador: Player, verDatosPrivados: Boolean, onHistorial: () -> Unit, onEditar: (() -> Unit)?) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (jugador.photoUrl.isNullOrBlank()) {
-                Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(56.dp))
-            } else {
-                AsyncImage(
-                    model = jugador.photoUrl,
-                    contentDescription = "Foto de ${jugador.name}",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(56.dp).clip(CircleShape)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("#${jugador.number}  ${jugador.name}", style = MaterialTheme.typography.titleMedium)
-                Text(jugador.position.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
-                if (verDatosPrivados) {
-                    // Sólo se renderizan fichas cuya lectura autoriza el repositorio y las reglas.
-                    Text("Talla ${jugador.height.takeIf { it > 0 } ?: "—"} cm · Peso ${jugador.weight.takeIf { it > 0 } ?: "—"} kg", style = MaterialTheme.typography.bodySmall)
-                    if (jugador.dateOfBirth > 0) Text("Nacimiento: " + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(jugador.dateOfBirth)), style = MaterialTheme.typography.bodySmall)
-                    Text(if (jugador.phone.isNotBlank()) "Tel: ${jugador.phone}" else "Datos personales no disponibles", style = MaterialTheme.typography.bodySmall)
-                    if (jugador.emergencyContactName.isNotBlank() || jugador.emergencyContactPhone.isNotBlank()) Text(
-                        "Emergencia: ${jugador.emergencyContactName} (${jugador.emergencyContactPhone})",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+private fun TarjetaJugador(jugador:Player,verDatosPrivados:Boolean,onHistorial:()->Unit,onEditar:(()->Unit)?) {
+    val c=MaterialTheme.colorScheme
+    var expanded by rememberSaveable(jugador.id) {mutableStateOf(false)}
+    OutlinedCard(modifier=Modifier.fillMaxWidth(),colors=CardDefaults.outlinedCardColors(containerColor=c.surfaceContainerLow),border=BorderStroke(1.dp,c.outlineVariant)) {
+        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Surface(shape=MaterialTheme.shapes.small,color=c.surfaceContainerLowest,contentColor=c.onSurface) {
+                    Text(jugador.number.toString().padStart(2,'0'),style=PitchScore,modifier=Modifier.padding(horizontal=10.dp,vertical=8.dp))
                 }
-                if (onEditar != null) OutlinedButton(onClick = onEditar) { Text("Editar jugador") }
-                OutlinedButton(onClick = onHistorial, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("Historial de asistencia")
+                if(jugador.photoUrl.isNullOrBlank()) Icon(Icons.Filled.Person,null,Modifier.size(48.dp),tint=c.onSurfaceVariant)
+                else AsyncImage(model=jugador.photoUrl,contentDescription="Foto de ${jugador.name}",contentScale=ContentScale.Crop,
+                    modifier=Modifier.size(48.dp).clip(MaterialTheme.shapes.small))
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text(jugador.name,style=MaterialTheme.typography.titleMedium)
+                    Text(jugador.position.name.replace('_',' '),style=PitchTactical,color=c.primary)
+                }
+                TextButton(onClick={expanded=!expanded},modifier=Modifier.heightIn(min=PitchDimensions.MinimumTouch)) {
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward,if(expanded) "Ocultar ficha y acciones" else "Ver ficha y acciones",Modifier.size(20.dp))
+                        Text(if(expanded) "Cerrar" else "Ficha",style=MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            if(expanded) {
+                if(onEditar!=null) OutlinedButton(shape=MaterialTheme.shapes.large,onClick=onEditar,modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("Editar jugador")}
+                OutlinedButton(shape=MaterialTheme.shapes.large,onClick=onHistorial,modifier=Modifier.fillMaxWidth().heightIn(min=PitchDimensions.MinimumTouch)) {Text("Historial de asistencia")}
+                if(verDatosPrivados) Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text("DATOS DE LA FICHA",style=PitchTactical,color=c.onSurfaceVariant)
+                    Text("Talla ${jugador.height.takeIf {it>0} ?: "—"} cm · Peso ${jugador.weight.takeIf {it>0} ?: "—"} kg",style=MaterialTheme.typography.bodySmall)
+                    if(jugador.dateOfBirth>0) Text("Nacimiento: "+java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.ROOT).apply {timeZone=java.util.TimeZone.getTimeZone("UTC")}.format(java.util.Date(jugador.dateOfBirth)),style=MaterialTheme.typography.bodySmall)
+                    Text(if(jugador.phone.isNotBlank()) "Tel: ${jugador.phone}" else "Datos personales no disponibles",style=MaterialTheme.typography.bodySmall)
+                    if(jugador.emergencyContactName.isNotBlank() || jugador.emergencyContactPhone.isNotBlank()) Text(
+                        "Emergencia: ${jugador.emergencyContactName} (${jugador.emergencyContactPhone})",style=MaterialTheme.typography.bodySmall)
                 }
             }
         }

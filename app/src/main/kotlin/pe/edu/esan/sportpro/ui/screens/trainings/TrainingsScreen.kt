@@ -2,11 +2,15 @@
 
 package pe.edu.esan.sportpro.ui.screens.trainings
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import pe.edu.esan.sportpro.ui.navigation.safeBack
 import pe.edu.esan.sportpro.ui.navigation.BindSelectedTeam
 import pe.edu.esan.sportpro.features.rememberExerciseCatalog
 import pe.edu.esan.sportpro.features.UiInteractionPolicy
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import pe.edu.esan.sportpro.ui.common.PitchTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,19 +78,15 @@ fun TrainingsScreen(teamId: String, navController: NavHostController, embedded: 
 
     Scaffold(
         topBar = {
-            if (!embedded) TopAppBar(
-                title = { Text("Entrenamientos") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.safeBack() }) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Volver")
+            Column {
+                if (!embedded) PitchTopBar("SPORTPRO · CRONOGRAMA", "ENTRENAMIENTOS", navigation = {
+                    pe.edu.esan.sportpro.ui.common.BackButton(onClick = { navController.safeBack() })
+                })
+                if (esStaff) {
+                    Button(onClick = { navController.navigate("createTraining/$teamId") },
+                        modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 52.dp)) {
+                        Icon(Icons.Filled.Add, null); Text("Planificar entrenamiento")
                     }
-                }
-            )
-        },
-        floatingActionButton = {
-            if (esStaff) {
-                FloatingActionButton(onClick = { navController.navigate("createTraining/$teamId") }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Planificar entrenamiento")
                 }
             }
         }
@@ -104,10 +104,10 @@ fun TrainingsScreen(teamId: String, navController: NavHostController, embedded: 
                 if (catalog.loading) item { Text("Cargando nombres de ejercicios…", style = MaterialTheme.typography.bodySmall) }
                 if (catalog.unavailable) item { Text("No se pudieron confirmar todos los nombres de la biblioteca.", style = MaterialTheme.typography.bodySmall) }
                 items(sesiones.sortedByDescending { it.date }) { sesion ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(sesion.name.ifBlank { "Entrenamiento" }, style = MaterialTheme.typography.titleMedium)
-                            Text("${formatoFecha.format(Date(sesion.date))} · ${sesion.duration} min")
+                    PitchDetailPanel {
+                            Text(sesion.name.ifBlank { "Entrenamiento" }, style = MaterialTheme.typography.headlineMedium)
+                            Text("${formatoFecha.format(Date(sesion.date))} · ${sesion.duration} min", color = MaterialTheme.colorScheme.secondary)
+                            Text(sesion.status.name.replace('_', ' '), style = pe.edu.esan.sportpro.ui.theme.PitchTactical, color = MaterialTheme.colorScheme.primary)
                             if (sesion.objective.isNotBlank()) Text("Objetivo: ${sesion.objective}")
                             if (sesion.exercises.isNotEmpty()) {
                                 Text(
@@ -115,15 +115,14 @@ fun TrainingsScreen(teamId: String, navController: NavHostController, embedded: 
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
-                            if (esStaff) OutlinedButton(onClick = { navController.navigate("editTraining/$teamId/${sesion.id}") }) { Text("Editar entrenamiento") }
+                            if (esStaff) OutlinedButton(onClick = { navController.navigate("editTraining/$teamId/${sesion.id}") }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Editar entrenamiento") }
                             OutlinedButton(
                                 enabled = esStaff || ownPlayerId.isNotBlank(),
                                 onClick = { navController.navigate(if (esStaff) "attendance/$teamId/${sesion.id}" else "attendanceHistory/$teamId/$ownPlayerId") },
-                                modifier = Modifier.padding(top = 8.dp)
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)
                             ) {
                                 Text(if (esStaff) "Registrar asistencia" else "Ver asistencia")
                             }
-                        }
                     }
                 }
             }

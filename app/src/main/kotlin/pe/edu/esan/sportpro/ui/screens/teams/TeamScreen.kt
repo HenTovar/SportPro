@@ -7,8 +7,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import pe.edu.esan.sportpro.ui.theme.PitchTactical
 import androidx.navigation.NavHostController
 import pe.edu.esan.sportpro.ui.common.BackButton
+import pe.edu.esan.sportpro.ui.common.PitchTopBar
 import pe.edu.esan.sportpro.ui.navigation.*
 import pe.edu.esan.sportpro.ui.screens.players.PlayersScreen
 import pe.edu.esan.sportpro.ui.screens.trainings.TrainingsScreen
@@ -24,9 +26,9 @@ fun TeamScreen(teamId: String, initialTab: String, nav: NavHostController) {
     BindSelectedTeam(teamId)
     Scaffold(topBar = {
         Column {
-            TopAppBar(title = { Text(session.teams.find { it.id == teamId }?.name ?: "Ficha del equipo") },
-                navigationIcon = { pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(nav) },
-                actions = { TextButton(onClick = { nav.navigate("teams") }) { Text("Cambiar equipo") } })
+            PitchTopBar("SPORTPRO · EQUIPO",session.teams.find {it.id==teamId}?.name ?: "Ficha del equipo",
+                navigation={pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(nav)},
+                actions={TextButton(onClick={nav.navigate("teams")}) {Text("Cambiar equipo")}})
             ScrollableTabRow(selectedTabIndex = StructurePolicy.teamTabs.indexOf(tab), edgePadding = 0.dp) {
                 listOf("Plantel", "Entrenamientos", "Partidos", "Muro").forEachIndexed { index, title ->
                     Tab(selected = tab == StructurePolicy.teamTabs[index], onClick = { tab = StructurePolicy.teamTabs[index] }, text = { Text(title, maxLines = 1) })

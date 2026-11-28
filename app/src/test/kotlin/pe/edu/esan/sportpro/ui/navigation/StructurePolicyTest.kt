@@ -9,8 +9,8 @@ class StructurePolicyTest {
     private fun user(role:UserRole,team:String="",player:String="") = User(uid="one",role=role,teamId=team,playerId=player)
     @Test fun staffGetsFiveTabs() { for(role in listOf(UserRole.ADMIN,UserRole.ENTRENADOR)) assertEquals(5,StructurePolicy.destinations(user(role)).size) }
     @Test fun assignedPlayerAndParentGetFiveTabs() { for(role in listOf(UserRole.JUGADOR,UserRole.PADRE)) assertEquals(5,StructurePolicy.destinations(user(role,"a")).size) }
-    @Test fun unassignedOnlyGetsHomeAndProfile() { assertEquals(listOf("Inicio","Perfil"),StructurePolicy.destinations(user(UserRole.JUGADOR))) }
-    @Test fun signedOutDoesNotGetTeamActions() { assertEquals(2,StructurePolicy.destinations(null).size);assertNull(StructurePolicy.selectedTeam(null,"a",teams)) }
+    @Test fun unassignedRoleKeepsItsTabsWithoutTeamAccess() { assertEquals(5,StructurePolicy.destinations(user(UserRole.JUGADOR)).size) }
+    @Test fun unknownProfileDoesNotGetTeamActions() { assertEquals(2,StructurePolicy.destinations(null).size);assertNull(StructurePolicy.selectedTeam(null,"a",teams)) }
     @Test fun inactiveDoesNotExposeSelection() { val p=user(UserRole.ADMIN).copy(isActive=false);assertEquals(2,StructurePolicy.destinations(p).size);assertNull(StructurePolicy.selectedTeam(p,"a",teams)) }
     @Test fun staffLastTeamIsRestored() { assertEquals("b",StructurePolicy.selectedTeam(user(UserRole.ENTRENADOR).copy(coachTeamIds=listOf("a","b")),"b",teams)?.id) }
     @Test fun deletedSelectionFallsBackToVisibleTeam() { assertEquals("a",StructurePolicy.selectedTeam(user(UserRole.ADMIN),"missing",teams)?.id) }

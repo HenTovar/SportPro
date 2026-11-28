@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.home
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import android.net.Uri
 import pe.edu.esan.sportpro.features.ScreenActionPolicy
 import androidx.compose.foundation.layout.*
@@ -56,7 +57,7 @@ fun MatchesScreen(teamId:String,navController:NavHostController,embedded:Boolean
         teams=emptyList()
         if(staff)container.teamRepository.getAllTeams().collect {if(it is Result.Success)teams=it.data.filter {t->t.isActive&&t.id!=teamId}}
     }
-    Scaffold(topBar={if(!embedded)TopAppBar(title={Text("Partidos del equipo")},navigationIcon={pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(navController)})}) { padding ->
+    Scaffold(topBar={if(!embedded)PitchTopBar("SPORTPRO · EQUIPO", "PARTIDOS DEL EQUIPO", navigation={pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(navController)})}) { padding ->
         MatchListContent(rows, loading, error, staff, embedded, query, status,
             onQuery = { query = it }, onStatus = { status = it }, onCreate = { create = true },
             onOpen = { id -> navController.navigate(ScreenActionPolicy.matchRoute(id, rows.firstOrNull { it.id == id }?.status.orEmpty())) },
@@ -67,7 +68,7 @@ fun MatchesScreen(teamId:String,navController:NavHostController,embedded:Boolean
         OutlinedTextField(name,{name=it},label={Text("Nombre del partido")})
         Text("Elige rival entre los equipos registrados")
         if(teams.isEmpty())Text("Registra otro equipo antes de crear un partido.")
-        teams.forEach {t->Row {RadioButton(opponent==t.id,{opponent=t.id});Text(t.name)}}
+        teams.forEach {t->Row {RadioButton(opponent==t.id,{opponent=t.id}, modifier = Modifier.size(52.dp));Text(t.name)}}
         if(saving)CircularProgressIndicator()
         error?.let {MessageNotice(it,true)}
     }},confirmButton={TextButton(onClick={scope.launch {
@@ -75,5 +76,5 @@ fun MatchesScreen(teamId:String,navController:NavHostController,embedded:Boolean
         try {repo.create(teamId,opponent,name);create=false;name="";opponent="";error=null}
         catch(e:Exception){if(e is kotlinx.coroutines.CancellationException)throw e;error=e.message ?: "No se pudo crear"}
         finally{saving=false}
-    }},enabled=!saving&&name.isNotBlank()&&name.length<=100&&opponent.isNotBlank()){Text("Crear")}},dismissButton={TextButton(onClick={create=false},enabled=!saving){Text("Cancelar")}})
+    }},enabled=!saving&&name.isNotBlank()&&name.length<=100&&opponent.isNotBlank(), modifier = Modifier.heightIn(min = 52.dp)){Text("Crear")}},dismissButton={TextButton(onClick={create=false},enabled=!saving, modifier = Modifier.heightIn(min = 52.dp)){Text("Cancelar")}})
 }

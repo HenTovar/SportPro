@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.features
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,12 +14,12 @@ import pe.edu.esan.sportpro.ui.common.BackButton
 @Composable
 fun AppearanceScreen(uid: String, onBack: () -> Unit) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Pantalla y letra") }, navigationIcon = { BackButton(onBack) })
+        pe.edu.esan.sportpro.ui.common.PitchTopBar("SPORTPRO · CONFIGURACIÓN", "PANTALLA Y LETRA", navigation = { BackButton(onBack) })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
             .verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Elige el aspecto y el tamaño de letra. Se guardan en este dispositivo.")
+            PitchDetailHeading("CONFIGURACIÓN PERSONAL", "PERFIL Y APARIENCIA", "Elige el aspecto y el tamaño de letra. Se guardan en este dispositivo.")
             FeaturePreferences(uid)
         }
     }

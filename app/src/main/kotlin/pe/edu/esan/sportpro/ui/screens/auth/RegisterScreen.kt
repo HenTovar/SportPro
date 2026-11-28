@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.ui.screens.auth
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,10 +25,10 @@ fun RegisterScreen(navController: NavHostController, vm: GuidedAccountViewModel 
     }
     if (state.registered && state.coachPending) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Pendiente de aprobación", style = MaterialTheme.typography.headlineMedium)
+            PitchDetailHeading("SPORTPRO · CUENTA", "PENDIENTE DE APROBACIÓN")
             Text("Tus datos de entrenador ya están guardados. Un administrador debe aprobar la solicitud antes de que puedas trabajar como entrenador.")
             Text("No necesitas completar otro formulario.")
-            Button(onClick = { enterHome() }) { Text("Entendido, ir al inicio") }
+            Button(onClick = { enterHome() }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Entendido, ir al inicio") }
         }
     } else GuidedRegistrationContent(state.busy, state.message, vm::register,
         onLogin = { navController.navigate("login") { popUpTo("register") { inclusive = true }; launchSingleTop = true } })

@@ -2,11 +2,16 @@
 
 package pe.edu.esan.sportpro.ui.screens.teams
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import pe.edu.esan.sportpro.ui.navigation.safeBack
 import pe.edu.esan.sportpro.ui.navigation.LocalTeamSession
 import pe.edu.esan.sportpro.ui.navigation.StructurePolicy
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import pe.edu.esan.sportpro.ui.common.PitchIcons
+import pe.edu.esan.sportpro.ui.common.PitchTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,17 +100,14 @@ fun TeamsScreen(navController: NavHostController, pickTrainings: Boolean = false
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (pickTrainings || pickMatches || pickCommunity) "Elige un equipo" else "Equipos") },
-                navigationIcon = {
-                    pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(navController)
-                }
-            )
-        },
-        floatingActionButton = {
-            if (esStaff && !(pickTrainings || pickMatches || pickCommunity)) {
-                FloatingActionButton(onClick = { navController.navigate("createTeam") }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Crear equipo")
+            Column {
+                PitchTopBar("SPORTPRO · PLANTELES", if (pickTrainings || pickMatches || pickCommunity) "Elige un equipo" else "MIS EQUIPOS",
+                    navigation = { pe.edu.esan.sportpro.ui.navigation.PrimaryDestinationBackButton(navController) })
+                if (esStaff && !(pickTrainings || pickMatches || pickCommunity)) {
+                    Button(onClick = { navController.navigate("createTeam") },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 52.dp)) {
+                        Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text("Crear equipo")
+                    }
                 }
             }
         }
@@ -117,12 +119,12 @@ fun TeamsScreen(navController: NavHostController, pickTrainings: Boolean = false
         ) { equipos ->
             LazyColumn(
                 modifier = Modifier.padding(padding),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
             ) {
                 // Agrupados por categoría (sub-10, sub-15, primera…)
                 items(equipos.sortedBy { it.category.ordinal }) { equipo ->
-                    Card(modifier = Modifier.fillMaxWidth().then(
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth().then(
                         if (pickTrainings || pickMatches || pickCommunity) Modifier.clickable(enabled = equipo.id.isNotBlank()) {
                             session.select(equipo.id)
                             val destination = when {
@@ -136,37 +138,33 @@ fun TeamsScreen(navController: NavHostController, pickTrainings: Boolean = false
                             navController.navigate(StructurePolicy.team(equipo.id))
                         }
                     )) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Icon(PitchIcons.Shield, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
                                 Column(Modifier.weight(1f)) {
-                                    Text(equipo.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        "Categoría: ${pe.edu.esan.sportpro.features.UiInteractionPolicy.categoryLabel(equipo.category)}",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
+                                    Text(equipo.name, style = MaterialTheme.typography.headlineSmall)
+                                    Text("Categoría: ${pe.edu.esan.sportpro.features.UiInteractionPolicy.categoryLabel(equipo.category)}",
+                                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                if (esStaff && !(pickTrainings || pickMatches || pickCommunity)) {
-                                    TextButton(onClick = { navController.navigate("editTeam/${Uri.encode(equipo.id)}") }) { Text("Editar") }
-                                    IconButton(onClick = { if (!deactivating) { deactivateError = null; aEliminar = equipo } }) {
+                            }
+                            if (esStaff && !(pickTrainings || pickMatches || pickCommunity)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = { navController.navigate("editTeam/${Uri.encode(equipo.id)}") }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Editar") }
+                                    IconButton(onClick = { if (!deactivating) { deactivateError = null; aEliminar = equipo } }, modifier = Modifier.size(52.dp)) {
                                         Icon(Icons.Filled.Delete, contentDescription = "Desactivar equipo")
                                     }
                                 }
                             }
                             if (!(pickTrainings || pickMatches || pickCommunity)) {
-                                Spacer(Modifier.width(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedButton(enabled = equipo.id.isNotBlank(), onClick = {
                                         if (equipo.id.isNotBlank()) session.select(equipo.id); navController.navigate(StructurePolicy.team(equipo.id, "players"))
-                                    }) {
-                                        Text("Jugadores")
-                                    }
+                                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Jugadores") }
                                     OutlinedButton(enabled = equipo.id.isNotBlank(), onClick = {
                                         if (equipo.id.isNotBlank()) session.select(equipo.id); navController.navigate(StructurePolicy.team(equipo.id, "trainings"))
-                                    }) {
-                                        Text("Entrenamientos")
-                                    }
+                                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Entrenamientos") }
                                 }
-                                }
+                            }
                         }
                     }
                 }
@@ -204,9 +202,9 @@ fun TeamsScreen(navController: NavHostController, pickTrainings: Boolean = false
                             finally { deactivating = false }
                         }
                     }
-                }) { Text(if (deactivating) "Desactivando…" else "Desactivar equipo") }
+                }, modifier = Modifier.heightIn(min = 52.dp)) { Text(if (deactivating) "Desactivando…" else "Desactivar equipo") }
             },
-            dismissButton = { TextButton(enabled = !deactivating, onClick = { aEliminar = null }) { Text("Cancelar") } }
+            dismissButton = { TextButton(enabled = !deactivating, onClick = { aEliminar = null }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Cancelar") } }
         )
     }
 }

@@ -9,30 +9,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import pe.edu.esan.sportpro.ui.theme.PitchTactical
+import pe.edu.esan.sportpro.ui.theme.PitchDimensions
+import pe.edu.esan.sportpro.ui.common.PitchIcons
 import pe.edu.esan.sportpro.ui.common.BackButton
 
 @Composable
 fun MainNavigationBar(nav: NavHostController, route: String) {
     val session = LocalTeamSession.current
     val team = session.selected?.id
+    val entry by nav.currentBackStackEntryAsState()
+    val active = StructurePolicy.activeDestination(route, entry?.arguments?.getString("pick"))
     val largeText=androidx.compose.ui.platform.LocalDensity.current.fontScale>1.2f
-    NavigationBar(modifier=Modifier.heightIn(min=if(largeText)104.dp else 80.dp)) {
-        StructurePolicy.destinations(session.profile).forEach { label ->
-            val selected = when (label) {
-                "Inicio" -> route == "home"
-                "Perfil" -> route == "profile" || route == "adminRequests"
-                "Partidos" -> route.startsWith("matches") || route.startsWith("liveMatch")
-                "Comunidad" -> route.startsWith("community")
-                else -> route.startsWith("team") || route.startsWith("players") || route.contains("Training") || route.startsWith("trainings") || route.startsWith("attendance")
-            }
+    NavigationBar(containerColor=MaterialTheme.colorScheme.surfaceContainerLowest,tonalElevation=0.dp,modifier=Modifier.heightIn(min=if(largeText)104.dp else 80.dp)) {
+        StructurePolicy.destinations(session.navigationProfile).forEach { label ->
+            val selected = label == active
             val icon = when (label) {
                 "Inicio" -> Icons.Default.Home
-                "Partidos" -> Icons.Default.PlayArrow
-                "Equipo" -> Icons.Default.List
-                "Comunidad" -> Icons.Default.Favorite
+                "Partidos" -> PitchIcons.Ball
+                "Equipo" -> PitchIcons.Shield
+                "Comunidad" -> Icons.Default.List
                 else -> Icons.Default.Person
             }
-            NavigationBarItem(selected = selected, onClick = {
+            NavigationBarItem(colors=NavigationBarItemDefaults.colors(indicatorColor=MaterialTheme.colorScheme.primaryContainer,selectedIconColor=MaterialTheme.colorScheme.onPrimaryContainer,selectedTextColor=MaterialTheme.colorScheme.primary,unselectedIconColor=MaterialTheme.colorScheme.onSurfaceVariant,unselectedTextColor=MaterialTheme.colorScheme.onSurfaceVariant),selected = selected, onClick = {
                 val destination = when (label) {
                     "Inicio" -> "home"
                     "Perfil" -> "profile"
@@ -44,7 +43,7 @@ fun MainNavigationBar(nav: NavHostController, route: String) {
                     popUpTo("home") { inclusive = false }
                     launchSingleTop = true
                 }
-            }, icon = { Icon(icon, contentDescription = label) }, label = { Text(StructurePolicy.navigationLabel(label), maxLines = 2, softWrap = true) })
+            }, icon = { Icon(icon, contentDescription = label) }, label = { Text(StructurePolicy.navigationLabel(label),style=PitchTactical,maxLines=2,softWrap=true) })
         }
     }
 }
@@ -55,7 +54,7 @@ fun TeamSelector(modifier: Modifier = Modifier, onManage: (() -> Unit)? = null) 
     var expanded by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            OutlinedButton(onClick = { expanded = true }, enabled = !session.loading && session.teams.isNotEmpty(), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            OutlinedButton(shape=MaterialTheme.shapes.large,onClick = { expanded = true }, enabled = !session.loading && session.teams.isNotEmpty(), modifier = Modifier.weight(1f).heightIn(min = PitchDimensions.MinimumTouch)) {
                 Icon(Icons.Default.Person, null); Spacer(Modifier.width(8.dp))
                 Text(session.selected?.name ?: "Seleccionar equipo", maxLines = 2)
             }

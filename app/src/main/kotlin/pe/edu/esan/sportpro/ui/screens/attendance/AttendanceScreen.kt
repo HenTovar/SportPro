@@ -2,6 +2,7 @@
 
 package pe.edu.esan.sportpro.ui.screens.attendance
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import pe.edu.esan.sportpro.ui.navigation.safeBack
 import pe.edu.esan.sportpro.features.UiInteractionPolicy
 
@@ -44,14 +45,9 @@ fun AttendanceScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Marcar Asistencia") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.safeBack() }) {
-                        Icon(Icons.Filled.ArrowBack, "Back")
-                    }
-                }
-            )
+            pe.edu.esan.sportpro.ui.common.PitchTopBar("SPORTPRO · ASISTENCIA", "REGISTRO DE ASISTENCIA", navigation = {
+                pe.edu.esan.sportpro.ui.common.BackButton(onClick = { navController.safeBack() })
+            })
         }
     ) { paddingValues ->
         Column(
@@ -81,7 +77,7 @@ fun AttendanceScreen(
             }
 
             uiState.training?.let { training ->
-                Text(training.name, style = MaterialTheme.typography.titleMedium)
+                Text(training.name, style = MaterialTheme.typography.headlineSmall)
                 Text(java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
                     .format(java.util.Date(training.date)))
             }
@@ -115,7 +111,7 @@ fun AttendanceScreen(
                         viewModel.saveAttendance(teamId, trainingId)
                     },
                     enabled = uiState.isReady && !uiState.isSaving && uiState.editedPlayers.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 ) {
                     Text(
                         if (uiState.isSaving) "Guardando..." else "Guardar Asistencia"
@@ -144,33 +140,26 @@ fun AttendancePlayerItem(
     statusLabel: String? = null,
     hasChoice: Boolean = true
 ) {
-    Card(
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = player.name,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.titleLarge
             )
 
             if (canEdit) {
                 Column {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(selected = hasChoice && isPresent,
                             onClick = { UiInteractionPolicy.attendanceChoice(isPresent, hasChoice, true)?.let(onToggle) },
-                            label = { Text("Presente") }, modifier = Modifier.heightIn(min = 48.dp))
+                            label = { Text("Presente") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp))
                         FilterChip(selected = hasChoice && !isPresent,
                             onClick = { UiInteractionPolicy.attendanceChoice(isPresent, hasChoice, false)?.let(onToggle) },
-                            label = { Text("Ausente") }, modifier = Modifier.heightIn(min = 48.dp))
+                            label = { Text("Ausente") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp))
                     }
                     if (!hasChoice && statusLabel != null) Text(statusLabel, style = MaterialTheme.typography.bodySmall)
                 }
@@ -178,7 +167,7 @@ fun AttendancePlayerItem(
                 Text(
                     statusLabel ?: if (isPresent) "Presente" else "Ausente",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

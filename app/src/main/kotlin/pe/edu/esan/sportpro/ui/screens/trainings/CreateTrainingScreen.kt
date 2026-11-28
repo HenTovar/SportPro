@@ -2,6 +2,7 @@
 
 package pe.edu.esan.sportpro.ui.screens.trainings
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import pe.edu.esan.sportpro.ui.navigation.safeBack
 
 import androidx.compose.foundation.layout.*
@@ -92,7 +93,7 @@ fun CreateTrainingScreen(teamId: String, navController: NavHostController, train
             TopAppBar(
                 title = { Text(if (trainingId == null) "Crear Entrenamiento" else "Editar Entrenamiento") },
                 navigationIcon = {
-                    IconButton(onClick = { navController.safeBack() }) {
+                    IconButton(onClick = { navController.safeBack() }, modifier = Modifier.size(52.dp)) {
                         Icon(Icons.Filled.ArrowBack, "Back")
                     }
                 }
@@ -107,7 +108,8 @@ fun CreateTrainingScreen(teamId: String, navController: NavHostController, train
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            TextField(
+            PitchDetailHeading("PLANIFICACIÓN DE CANCHA", if (trainingId == null) "NUEVO ENTRENAMIENTO" else "EDITAR ENTRENAMIENTO")
+            OutlinedTextField(
                 value = objective,
                 onValueChange = { objective = it },
                 label = { Text("Objetivo") },
@@ -116,7 +118,7 @@ fun CreateTrainingScreen(teamId: String, navController: NavHostController, train
                 maxLines = 4
             )
 
-            TextField(
+            OutlinedTextField(
                 value = date,
                 onValueChange = { date = it },
                 label = { Text("Fecha (yyyy-mm-dd)") },
@@ -125,7 +127,7 @@ fun CreateTrainingScreen(teamId: String, navController: NavHostController, train
                 singleLine = true
             )
 
-            TextField(
+            OutlinedTextField(
                 value = time,
                 onValueChange = { time = it },
                 label = { Text("Hora (HH:mm, 24 horas)") },
@@ -134,7 +136,7 @@ fun CreateTrainingScreen(teamId: String, navController: NavHostController, train
                 singleLine = true
             )
 
-            TextField(
+            OutlinedTextField(
                 value = duration,
                 onValueChange = { duration = it },
                 label = { Text("Duración (minutos)") },
@@ -334,12 +336,12 @@ fun ExerciseSelectionDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onExercisesSelected(selectedIds.toList()) }) {
+            Button(onClick = { onExercisesSelected(selectedIds.toList()) }, modifier = Modifier.heightIn(min = 52.dp)) {
                 Text("Usar ejercicios seleccionados")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 52.dp)) {
                 Text("Cancelar")
             }
         }
@@ -371,14 +373,14 @@ fun CreateExerciseDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextField(
+                OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Nombre") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
-                TextField(
+                OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
                     label = { Text("Descripción") },
@@ -386,7 +388,7 @@ fun CreateExerciseDialog(
                     minLines = 2,
                     maxLines = 3
                 )
-                TextField(
+                OutlinedTextField(
                     value = duration,
                     onValueChange = { duration = it },
                     label = { Text("Duración (min)") },
@@ -433,12 +435,12 @@ fun CreateExerciseDialog(
                         }
                     }
                 }
-            ) {
+            , modifier = Modifier.heightIn(min = 52.dp)) {
                 Text(if (saving) "Guardando..." else "Guardar ejercicio")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 52.dp)) {
                 Text("Cancelar")
             }
         }
@@ -463,7 +465,7 @@ private fun FormUnavailable(loading: Boolean, error: String, navController: NavH
     ) {
         if (loading) CircularProgressIndicator()
         else Text(error, color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = { navController.safeBack() }) { Text("Volver") }
+        TextButton(onClick = { navController.safeBack() }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Volver") }
     }
 }
 

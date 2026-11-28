@@ -1,5 +1,6 @@
 package pe.edu.esan.sportpro.features
 
+import pe.edu.esan.sportpro.ui.pitch.*
 import android.Manifest
 import android.content.Context
 import android.os.Build
@@ -26,19 +27,29 @@ fun FeaturePreferences(uid: String) {
         enabled=granted;prefs.edit().putBoolean("notifications_$uid",granted).apply()
         permissionMessage=if(granted)"Avisos locales habilitados" else "Permiso denegado. Puedes seguir usando toda la app sin avisos."
     }
-    Text("Pantalla y avisos",style=MaterialTheme.typography.titleLarge)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        listOf("system" to "Sistema","light" to "Claro","dark" to "Oscuro").forEach { (key,label) ->
-            FilterChip(selected=theme==key,onClick={theme=key;prefs.edit().putString("theme",key).apply()},label={Text(label)},modifier=Modifier.heightIn(min=48.dp))
+    PitchDetailPanel {
+    PitchDetailSection("SELECTOR DE TEMA")
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        listOf("system" to "Predeterminado","light" to "Claro","dark" to "Oscuro").forEach { (key,label) ->
+            PitchPreferenceOption(label, when(key) { "dark" -> "Pitch Nocturne · tema oscuro"; "light" -> "Tema claro"; else -> "Pitch Nocturne por defecto" }, theme==key,
+                onClick={theme=key;prefs.edit().putString("theme",key).apply()})
         }
     }
+    Text("Predeterminado usa Pitch Nocturne en cualquier teléfono. Claro se elige manualmente.",style=MaterialTheme.typography.bodySmall)
+    }
+    PitchDetailPanel {
+    PitchDetailSection("TAMAÑO DE LETRA")
     Text("Letra (respeta si el sistema ya usa un tamaño mayor)")
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         listOf(1f to "Sistema",1.3f to "Grande 130%",1.5f to "Muy grande 150%").forEach { (value,label) ->
-            FilterChip(selected=font==value,onClick={font=value;prefs.edit().putFloat("font",value).apply()},label={Text(label)},modifier=Modifier.heightIn(min=48.dp))
+            PitchPreferenceOption(label, "Respeta el tamaño mayor configurado en el teléfono", font==value,
+                onClick={font=value;prefs.edit().putFloat("font",value).apply()})
         }
+    }
     }
     if(uid.isNotBlank()) {
+        PitchDetailPanel {
+        PitchDetailSection("AVISOS LOCALES")
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
             Text("Avisos locales",Modifier.weight(1f))
             Switch(checked=enabled,onCheckedChange={on ->
@@ -48,5 +59,6 @@ fun FeaturePreferences(uid: String) {
         }
         Text("Inicio de partido, goles y cambios de entrenamiento del equipo seleccionado. Sólo mientras el listener siga activo: la app abierta o en segundo plano. Con la app cerrada no se garantiza ningún aviso.",style=MaterialTheme.typography.bodySmall)
         if(permissionMessage.isNotBlank())Text(permissionMessage)
+        }
     }
 }

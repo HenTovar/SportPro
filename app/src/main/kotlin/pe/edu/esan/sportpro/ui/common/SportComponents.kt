@@ -14,15 +14,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+
+import pe.edu.esan.sportpro.ui.theme.PitchDimensions
 import pe.edu.esan.sportpro.ui.theme.HeroStart
-import pe.edu.esan.sportpro.ui.theme.HeroEnd
 import pe.edu.esan.sportpro.ui.theme.HeroText
 import pe.edu.esan.sportpro.ui.theme.HeroMuted
 import pe.edu.esan.sportpro.ui.theme.HeroAccent
@@ -34,11 +34,11 @@ fun StatusBadge(text:String,tone:BadgeTone,modifier:Modifier=Modifier) {
     val c=MaterialTheme.colorScheme
     val colors=when(tone) {
         BadgeTone.Positive -> c.primaryContainer to c.onPrimaryContainer
-        BadgeTone.Warning -> c.tertiaryContainer to c.onTertiaryContainer
+        BadgeTone.Warning -> c.secondaryContainer to c.onSecondaryContainer
         BadgeTone.Danger -> c.errorContainer to c.onErrorContainer
         BadgeTone.Neutral -> c.surfaceVariant to c.onSurfaceVariant
     }
-    Surface(modifier,shape=CircleShape,color=colors.first,contentColor=colors.second) {
+    Surface(modifier,shape=MaterialTheme.shapes.small,color=colors.first,contentColor=colors.second) {
         Text(text,Modifier.padding(horizontal=12.dp,vertical=7.dp),style=MaterialTheme.typography.labelMedium)
     }
 }
@@ -46,10 +46,11 @@ fun StatusBadge(text:String,tone:BadgeTone,modifier:Modifier=Modifier) {
 @Composable
 fun SportHero(eyebrow:String,title:String,subtitle:String,modifier:Modifier=Modifier,
     content:@Composable ColumnScope.()->Unit={}) {
+    // Existing C6 content explicitly draws white; retain a dark hero in manual Claro too.
     Column(modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-        .background(Brush.linearGradient(listOf(HeroStart,HeroEnd))).padding(24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        .background(HeroStart).padding(24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         CompositionLocalProvider(LocalContentColor provides HeroText) {
-            Box(Modifier.width(32.dp).height(4.dp).background(HeroAccent,CircleShape))
+            Box(Modifier.width(32.dp).height(4.dp).background(HeroAccent,MaterialTheme.shapes.small))
             Text(eyebrow,style=MaterialTheme.typography.labelLarge,color=HeroAccent)
             Text(title,style=MaterialTheme.typography.headlineLarge,color=HeroText)
             if(subtitle.isNotBlank())Text(subtitle,style=MaterialTheme.typography.bodyMedium,color=HeroMuted)
@@ -102,7 +103,7 @@ fun EmptyState(icon:ImageVector,title:String,description:String,modifier:Modifie
 @Composable
 fun BackButton(onClick:()->Unit) {
     val c=MaterialTheme.colorScheme
-    IconButton(onClick=onClick,modifier=Modifier.size(48.dp).clip(MaterialTheme.shapes.small)
+    IconButton(onClick=onClick,modifier=Modifier.size(PitchDimensions.MinimumTouch).clip(MaterialTheme.shapes.small)
         .background(c.surfaceContainerHigh)) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack,contentDescription="Volver",tint=c.onSurface)
     }
@@ -114,5 +115,21 @@ fun MessageNotice(message:String,isError:Boolean=false) {
     Surface(color=if(isError)c.errorContainer else c.secondaryContainer,shape=MaterialTheme.shapes.medium,
         modifier=Modifier.fillMaxWidth().animateContentSize().semantics { liveRegion=LiveRegionMode.Polite }) {
         Text(message,Modifier.padding(16.dp),style=MaterialTheme.typography.bodyMedium,color=if(isError)c.onErrorContainer else c.onSecondaryContainer)
+    }
+}
+
+/** A measured, wrapping header: accessibility text must not be clipped to a fixed app-bar height. */
+@Composable
+fun PitchTopBar(eyebrow:String,title:String,navigation:@Composable ()->Unit={},actions:@Composable ()->Unit={}) {
+    Surface(color=MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal=12.dp,vertical=8.dp),
+            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            navigation()
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text(eyebrow,style=pe.edu.esan.sportpro.ui.theme.PitchTactical,color=MaterialTheme.colorScheme.primary)
+                Text(title,style=MaterialTheme.typography.headlineSmall)
+            }
+            actions()
+        }
     }
 }
